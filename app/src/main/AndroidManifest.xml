@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <application
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.VisaManagement"
+        tools:targetApi="31">
+        
+        <!-- Home Activity (Launcher) -->
+        <activity
+            android:name=".activities.HomeActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Select Country Activity -->
+        <activity
+            android:name=".activities.SelectCountryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.HomeActivity"/>
+
+        <!-- Select Visa Type Activity -->
+        <activity
+            android:name=".activities.SelectVisaTypeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.SelectCountryActivity"/>
+
+        <!-- Apply Visa Activity -->
+        <activity
+            android:name=".activities.ApplyVisaActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".activities.SelectVisaTypeActivity"/>
+
+        <!-- Login Activity -->
+        <activity
+            android:name=".activities.LoginActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.HomeActivity"/>
+
+        <!-- Check Status Activity -->
+        <activity
+            android:name=".activities.CheckStatusActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.HomeActivity"/>
+
+        <!-- Applicant Dashboard Activity -->
+        <activity
+            android:name=".activities.ApplicantDashboardActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"/>
+
+        <!-- Admin Dashboard Activity -->
+        <activity
+            android:name=".activities.AdminDashboardActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"/>
+
+        <!-- Application Details Activity -->
+        <activity
+            android:name=".activities.ApplicationDetailsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.AdminDashboardActivity"/>
+
+    </application>
+
+</manifest>

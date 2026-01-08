@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Name -->
+    <string name="app_name">Visa Management System</string>
+    
+    <!-- Home Screen -->
+    <string name="home_title">Welcome to Visa Management System</string>
+    <string name="home_subtitle">Your complete visa application solution</string>
+    <string name="btn_apply_visa">Apply for Visa</string>
+    <string name="btn_check_status">Check Application Status</string>
+    <string name="btn_login">Login to Dashboard</string>
+    
+    <!-- Countries -->
+    <string name="select_country_title">Select Destination Country</string>
+    <string name="country_india">India</string>
+    <string name="country_bangladesh">Bangladesh</string>
+    <string name="country_japan">Japan</string>
+    <string name="country_malaysia">Malaysia</string>
+    <string name="country_new_zealand">New Zealand</string>
+    <string name="country_singapore">Singapore</string>
+    
+    <!-- Visa Types -->
+    <string name="select_visa_type_title">Select Visa Type</string>
+    <string name="visa_tourist">Tourist Visa</string>
+    <string name="visa_medical">Medical Visa</string>
+    <string name="visa_student">Student Visa</string>
+    <string name="visa_work">Work Visa</string>
+    
+    <!-- Login -->
+    <string name="login_title">Login</string>
+    <string name="login_as_admin">Admin</string>
+    <string name="login_as_applicant">Applicant</string>
+    <string name="hint_username">Username</string>
+    <string name="hint_application_id">Application ID</string>
+    <string name="hint_password">Password</string>
+    <string name="btn_login_submit">Login</string>
+    
+    <!-- Application Form -->
+    <string name="apply_visa_title">Visa Application Form</string>
+    <string name="section_personal_info">Personal Information</string>
+    <string name="hint_first_name">First Name</string>
+    <string name="hint_last_name">Last Name</string>
+    <string name="hint_national_id">National ID</string>
+    <string name="hint_nationality">Nationality</string>
+    <string name="hint_passport">Passport Number</string>
+    <string name="hint_email">Email Address</string>
+    <string name="hint_phone">Phone Number</string>
+    <string name="hint_address">Full Address</string>
+    
+    <string name="section_travel_history">Travel History</string>
+    <string name="travel_history_label">Have you traveled before?</string>
+    <string name="travel_no">No travel</string>
+    <string name="travel_single">Single country</string>
+    <string name="travel_multiple">Multiple countries</string>
+    <string name="hint_previous_travels">Enter previous travel details</string>
+    
+    <!-- Tourist Visa -->
+    <string name="section_tourist_details">Tourist Visa Details</string>
+    <string name="hint_places_to_visit">Places to Visit</string>
+    <string name="hint_hotel_pnr">Hotel PNR</string>
+    <string name="hint_flight_number">Flight Number</string>
+    <string name="hint_journey_date">Journey Date</string>
+    <string name="hint_bank_account_name">Bank Account Name</string>
+    <string name="hint_bank_account_number">Bank Account Number</string>
+    <string name="hint_family_reference">Family Member Reference</string>
+    <string name="hint_local_reference">Local Reference in Destination</string>
+    
+    <!-- Medical Visa -->
+    <string name="section_medical_details">Medical Visa Details</string>
+    <string name="hint_medical_diagnosis">Medical Diagnosis</string>
+    <string name="hint_hospital_name">Hospital Name</string>
+    <string name="hint_doctor_name">Doctor\'s Name</string>
+    <string name="hint_appointment_date">Appointment Date</string>
+    
+    <!-- Student Visa -->
+    <string name="section_student_details">Student Visa Details</string>
+    <string name="hint_university_name">University/Institution Name</string>
+    <string name="hint_program_name">Program/Course Name</string>
+    <string name="hint_program_duration">Program Duration</string>
+    <string name="hint_program_start_date">Program Start Date</string>
+    <string name="hint_educational_background">Educational Background</string>
+    
+    <!-- Work Visa -->
+    <string name="section_work_details">Work Visa Details</string>
+    <string name="hint_company_name">Company Name</string>
+    <string name="hint_company_address">Company Address</string>
+    <string name="hint_job_position">Job Position</string>
+    <string name="hint_contract_duration">Contract Duration</string>
+    <string name="hint_employment_start_date">Employment Start Date</string>
+    <string name="hint_salary">Salary</string>
+    
+    <!-- Buttons -->
+    <string name="btn_submit">Submit Application</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_logout">Logout</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_view">View</string>
+    <string name="btn_approve">Approve</string>
+    <string name="btn_reject">Reject</string>
+    <string name="btn_check">Check Status</string>
+    
+    <!-- Check Status -->
+    <string name="check_status_title">Check Application Status</string>
+    <string name="status_processing">Processing</string>
+    <string name="status_approved">Approved</string>
+    <string name="status_rejected">Rejected</string>
+    
+    <!-- Dashboard -->
+    <string name="admin_dashboard_title">Admin Dashboard</string>
+    <string name="applicant_dashboard_title">Applicant Dashboard</string>
+    <string name="welcome_admin">Welcome, %s</string>
+    <string name="welcome_applicant">Welcome, %s</string>
+    <string name="statistics">Statistics</string>
+    <string name="total_applications">Total Applications</string>
+    <string name="processing_applications">Processing</string>
+    <string name="approved_applications">Approved</string>
+    <string name="rejected_applications">Rejected</string>
+    
+    <!-- Filters -->
+    <string name="filter_all">All Applications</string>
+    <string name="filter_processing">Processing Only</string>
+    <string name="filter_approved">Approved Only</string>
+    <string name="filter_rejected">Rejected Only</string>
+    
+    <!-- Labels -->
+    <string name="label_application_id">Application ID:</string>
+    <string name="label_status">Status:</string>
+    <string name="label_country">Country:</string>
+    <string name="label_visa_type">Visa Type:</string>
+    <string name="label_applicant_name">Applicant Name:</string>
+    <string name="label_nationality">Nationality:</string>
+    <string name="label_email">Email:</string>
+    <string name="label_phone">Phone:</string>
+    <string name="label_submission_date">Submission Date:</string>
+    <string name="label_visa_duration">Visa Duration:</string>
+    <string name="label_approved_by">Approved By:</string>
+    <string name="label_approval_date">Approval Date:</string>
+    
+    <!-- Messages -->
+    <string name="msg_success_submission">Application submitted successfully!</string>
+    <string name="msg_credentials">Application ID: %1$s\nPassword: %2$s\n\nPlease save these credentials for login.</string>
+    <string name="msg_login_success">Login successful!</string>
+    <string name="msg_login_failed">Invalid credentials. Please try again.</string>
+    <string name="msg_approval_success">Application approved successfully!</string>
+    <string name="msg_rejection_success">Application rejected.</string>
+    <string name="msg_field_required">This field is required</string>
+    <string name="msg_invalid_email">Invalid email address</string>
+    <string name="msg_invalid_phone">Invalid phone number</string>
+    <string name="msg_country_rule_violation">Country rule violation</string>
+    <string name="msg_visa_not_allowed">This visa type is not available for the selected country</string>
+    <string name="msg_confirm_logout">Are you sure you want to logout?</string>
+    <string name="msg_confirm_approval">Are you sure you want to approve this application?</string>
+    <string name="msg_confirm_rejection">Are you sure you want to reject this application?</string>
+    <string name="msg_enter_visa_duration">Enter visa duration (e.g., 30 days, 6 months):</string>
+    <string name="msg_no_applications">No applications found</string>
+    
+    <!-- Dialog Titles -->
+    <string name="dialog_success">Success</string>
+    <string name="dialog_error">Error</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="dialog_credentials">Application Credentials</string>
+    
+    <!-- Common -->
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="ok">OK</string>
+</resources>
