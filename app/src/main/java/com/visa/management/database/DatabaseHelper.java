@@ -270,8 +270,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     /**
      * Get all applications for a specific country
      */
-    public List<Applicant> getApplicationsByCountry(String country) {
-        List<Applicant> applications = new ArrayList<>();
+    public List<VisaApplication> getApplicationsByCountry(String country) {
+        List<VisaApplication> applications = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         
         Cursor cursor = db.query(TABLE_APPLICANTS,
@@ -283,7 +283,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         
         if (cursor != null && cursor.moveToFirst()) {
             do {
-                applications.add(cursorToApplicant(cursor));
+                applications.add(cursorToVisaApplication(cursor));
             } while (cursor.moveToNext());
             cursor.close();
         }
@@ -294,8 +294,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     /**
      * Get applications by country and status
      */
-    public List<Applicant> getApplicationsByCountryAndStatus(String country, String status) {
-        List<Applicant> applications = new ArrayList<>();
+    public List<VisaApplication> getApplicationsByCountryAndStatus(String country, String status) {
+        List<VisaApplication> applications = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         
         Cursor cursor = db.query(TABLE_APPLICANTS,
@@ -307,12 +307,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         
         if (cursor != null && cursor.moveToFirst()) {
             do {
-                applications.add(cursorToApplicant(cursor));
+                applications.add(cursorToVisaApplication(cursor));
             } while (cursor.moveToNext());
             cursor.close();
         }
         
         return applications;
+    }
+    
+    /**
+     * Update application status (generic method)
+     */
+    public boolean updateApplicationStatus(String applicationId, String status, String visaDuration, String updatedBy) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        String currentDate = dateFormat.format(new Date());
+        
+        values.put(COL_APP_STATUS, status);
+        
+        if (status.equals("Approved") && visaDuration != null) {
+            values.put(COL_APP_VISA_DURATION, visaDuration);
+            values.put(COL_APP_APPROVED_BY, updatedBy);
+            values.put(COL_APP_APPROVAL_DATE, currentDate);
+        }
+        
+        int rowsAffected = db.update(TABLE_APPLICANTS,
+                values,
+                COL_APP_APPLICATION_ID + " = ?",
+                new String[]{applicationId});
+        
+        return rowsAffected > 0;
     }
     
     /**
@@ -424,6 +450,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         rejectedCursor.close();
         
         return stats;
+    }
+    
+    /**
+     * Convert cursor to VisaApplication object
+     */
+    private VisaApplication cursorToVisaApplication(Cursor cursor) {
+        VisaApplication application = new VisaApplication(
+            cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_APPLICATION_ID))
+        );
+        
+        // Add basic details
+        String fullName = cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_FIRST_NAME)) + " " + 
+                         cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_LAST_NAME));
+        application.addDetail("full_name", fullName);
+        application.addDetail("nationality", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_NATIONALITY)));
+        application.addDetail("passport", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_PASSPORT)));
+        application.addDetail("email", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_EMAIL)));
+        application.addDetail("phone", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_PHONE)));
+        application.addDetail("visa_type", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_VISA_TYPE)));
+        application.addDetail("status", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_STATUS)));
+        application.addDetail("created_at", cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_CREATED_AT)));
+        
+        // Add optional details
+        int visaDurationIndex = cursor.getColumnIndex(COL_APP_VISA_DURATION);
+        if (visaDurationIndex != -1 && !cursor.isNull(visaDurationIndex)) {
+            application.addDetail("visa_duration", cursor.getString(visaDurationIndex));
+        }
+        
+        int approvedByIndex = cursor.getColumnIndex(COL_APP_APPROVED_BY);
+        if (approvedByIndex != -1 && !cursor.isNull(approvedByIndex)) {
+            application.addDetail("approved_by", cursor.getString(approvedByIndex));
+        }
+        
+        return application;
     }
     
     /**

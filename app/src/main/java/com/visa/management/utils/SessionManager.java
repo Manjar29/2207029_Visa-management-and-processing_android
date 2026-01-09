@@ -102,10 +102,24 @@ public class SessionManager {
     }
     
     /**
+     * Get applicant name
+     */
+    public String getApplicantName() {
+        return preferences.getString(KEY_NAME, null);
+    }
+    
+    /**
      * Check if user is admin
      */
     public boolean isAdmin() {
         return USER_TYPE_ADMIN.equals(getUserType());
+    }
+    
+    /**
+     * Check if admin is logged in
+     */
+    public boolean isAdminLoggedIn() {
+        return isLoggedIn() && USER_TYPE_ADMIN.equals(getUserType());
     }
     
     /**
@@ -116,10 +130,24 @@ public class SessionManager {
     }
     
     /**
+     * Check if applicant is logged in
+     */
+    public boolean isApplicantLoggedIn() {
+        return isLoggedIn() && USER_TYPE_APPLICANT.equals(getUserType());
+    }
+    
+    /**
      * Logout user and clear session
      */
     public void logout() {
         editor.clear();
         editor.apply();
+    }
+    
+    /**
+     * Clear session (alias for logout)
+     */
+    public void clearSession() {
+        logout();
     }
 }

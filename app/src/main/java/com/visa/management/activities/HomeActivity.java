@@ -1,5 +1,6 @@
 package com.visa.management.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.card.MaterialCardView;
@@ -14,11 +15,17 @@ public class HomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
         
-        // Initialize views (buttons displayed, no functionality yet)
+        // Initialize views
         cardApplyVisa = findViewById(R.id.cardApplyVisa);
         cardCheckStatus = findViewById(R.id.cardCheckStatus);
         cardLogin = findViewById(R.id.cardLogin);
         
-        // No click listeners - buttons are just for display
+        // Set up click listener for Login button ONLY
+        cardLogin.setOnClickListener(v -> {
+            Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
+            startActivity(intent);
+        });
+        
+        // Other buttons have no functionality yet
     }
 }

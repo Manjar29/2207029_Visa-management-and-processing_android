@@ -35,6 +35,47 @@ public class VisaApplication {
         return details.get(key);
     }
     
+    // Basic applicant information getters
+    public String getFullName() {
+        return details.get("full_name");
+    }
+    
+    public String getNationality() {
+        return details.get("nationality");
+    }
+    
+    public String getPassport() {
+        return details.get("passport");
+    }
+    
+    public String getEmail() {
+        return details.get("email");
+    }
+    
+    public String getPhone() {
+        return details.get("phone");
+    }
+    
+    public String getVisaType() {
+        return details.get("visa_type");
+    }
+    
+    public String getStatus() {
+        return details.get("status");
+    }
+    
+    public String getCreatedAt() {
+        return details.get("created_at");
+    }
+    
+    public String getVisaDuration() {
+        return details.get("visa_duration");
+    }
+    
+    public String getApprovedBy() {
+        return details.get("approved_by");
+    }
+    
     // Tourist Visa specific getters
     public String getPlacesToVisit() {
         return details.get("places_to_visit");

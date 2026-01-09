@@ -2,6 +2,7 @@ package com.visa.management.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
@@ -22,14 +23,17 @@ public class LoginActivity extends AppCompatActivity {
     private MaterialButton btnLogin;
     private DatabaseHelper dbHelper;
     private SessionManager sessionManager;
+    private boolean isAdminLogin = true;
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
         
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle(getString(R.string.login_title));
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle(getString(R.string.login_title));
+        }
         
         dbHelper = DatabaseHelper.getInstance(this);
         sessionManager = SessionManager.getInstance(this);
@@ -50,8 +54,10 @@ public class LoginActivity extends AppCompatActivity {
         radioGroupUserType.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == R.id.radioAdmin) {
                 layoutUsername.setHint(getString(R.string.hint_username));
+                isAdminLogin = true;
             } else {
                 layoutUsername.setHint(getString(R.string.hint_application_id));
+                isAdminLogin = false;
             }
         });
         
@@ -62,14 +68,12 @@ public class LoginActivity extends AppCompatActivity {
         String username = edtUsername.getText().toString().trim();
         String password = edtPassword.getText().toString().trim();
         
-        if (username.isEmpty() || password.isEmpty()) {
+        if (TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
             return;
         }
         
-        boolean isAdmin = radioGroupUserType.getCheckedRadioButtonId() == R.id.radioAdmin;
-        
-        if (isAdmin) {
+        if (isAdminLogin) {
             loginAsAdmin(username, password);
         } else {
             loginAsApplicant(username, password);
@@ -81,14 +85,14 @@ public class LoginActivity extends AppCompatActivity {
         
         if (admin != null) {
             sessionManager.createAdminSession(admin.getUsername(), admin.getCountry());
-            Toast.makeText(this, getString(R.string.msg_login_success), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Welcome, " + admin.getUsername(), Toast.LENGTH_SHORT).show();
             
             Intent intent = new Intent(this, AdminDashboardActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
         } else {
-            Toast.makeText(this, getString(R.string.msg_login_failed), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Invalid username or password", Toast.LENGTH_SHORT).show();
         }
     }
     
@@ -98,14 +102,14 @@ public class LoginActivity extends AppCompatActivity {
         if (applicant != null) {
             sessionManager.createApplicantSession(applicant.getApplicationId(), 
                                                  applicant.getFullName());
-            Toast.makeText(this, getString(R.string.msg_login_success), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Welcome, " + applicant.getFullName(), Toast.LENGTH_SHORT).show();
             
             Intent intent = new Intent(this, ApplicantDashboardActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
         } else {
-            Toast.makeText(this, getString(R.string.msg_login_failed), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Invalid Application ID or password", Toast.LENGTH_SHORT).show();
         }
     }
     

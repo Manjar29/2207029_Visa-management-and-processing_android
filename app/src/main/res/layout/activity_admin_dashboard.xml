@@ -159,13 +159,50 @@
 
     </LinearLayout>
 
-    <!-- Filter Spinner -->
-    <Spinner
-        android:id="@+id/spinnerFilter"
+    <!-- Filter Buttons -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="12dp"
-        android:layout_margin="8dp"/>
+        android:layout_margin="8dp">
+        
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterAll"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="All"
+                android:layout_marginEnd="8dp"/>
+            
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterProcessing"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Processing"
+                android:layout_marginEnd="8dp"/>
+            
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterApproved"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Approved"
+                android:layout_marginEnd="8dp"/>
+            
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterRejected"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Rejected"/>
+                
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <!-- RecyclerView for applications -->
     <androidx.recyclerview.widget.RecyclerView
