@@ -20,12 +20,20 @@ public class HomeActivity extends AppCompatActivity {
         cardCheckStatus = findViewById(R.id.cardCheckStatus);
         cardLogin = findViewById(R.id.cardLogin);
         
-        // Set up click listener for Login button ONLY
+        // Set up click listeners
+        cardApplyVisa.setOnClickListener(v -> {
+            Intent intent = new Intent(HomeActivity.this, ApplyVisaActivity.class);
+            startActivity(intent);
+        });
+        
+        cardCheckStatus.setOnClickListener(v -> {
+            Intent intent = new Intent(HomeActivity.this, CheckStatusActivity.class);
+            startActivity(intent);
+        });
+        
         cardLogin.setOnClickListener(v -> {
             Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
             startActivity(intent);
         });
-        
-        // Other buttons have no functionality yet
     }
 }

@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -24,7 +25,7 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
     
     private TextView txtWelcome, txtCountry, txtTotalCount, txtProcessingCount, txtApprovedCount, txtRejectedCount;
     private RecyclerView recyclerApplications;
-    private MaterialButton btnFilterAll, btnFilterProcessing, btnFilterApproved, btnFilterRejected, btnLogout;
+    private MaterialButton btnFilterAll, btnFilterProcessing, btnFilterApproved, btnFilterRejected, btnLogout, btnPostNotice;
     
     private DatabaseHelper dbHelper;
     private SessionManager sessionManager;
@@ -70,6 +71,7 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
         btnFilterApproved = findViewById(R.id.btnFilterApproved);
         btnFilterRejected = findViewById(R.id.btnFilterRejected);
         btnLogout = findViewById(R.id.btnLogout);
+        btnPostNotice = findViewById(R.id.btnPostNotice);
         
         txtWelcome.setText("Welcome, " + sessionManager.getUsername());
         txtCountry.setText("Country: " + adminCountry);
@@ -86,6 +88,7 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
         btnFilterProcessing.setOnClickListener(v -> filterApplications("Processing"));
         btnFilterApproved.setOnClickListener(v -> filterApplications("Approved"));
         btnFilterRejected.setOnClickListener(v -> filterApplications("Rejected"));
+        btnPostNotice.setOnClickListener(v -> showPostNoticeDialog());
         btnLogout.setOnClickListener(v -> logout());
     }
     
@@ -165,14 +168,31 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
             return;
         }
         
+        showRejectionDialog(application);
+    }
+    
+    @Override
+    public void onView(VisaApplication application) {
+        showApplicationDetails(application);
+    }
+    
+    private void showRejectionDialog(VisaApplication application) {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_reject, null);
+        TextInputEditText edtReason = dialogView.findViewById(R.id.edtRejectionReason);
+        
         new AlertDialog.Builder(this)
             .setTitle("Reject Application")
-            .setMessage("Are you sure you want to reject this application?")
+            .setView(dialogView)
             .setPositiveButton("Reject", (dialog, which) -> {
-                boolean success = dbHelper.updateApplicationStatus(
+                String reason = edtReason.getText().toString().trim();
+                if (reason.isEmpty()) {
+                    Toast.makeText(this, "Please enter rejection reason", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                
+                boolean success = dbHelper.rejectApplicationWithReason(
                     application.getApplicationId(), 
-                    "Rejected", 
-                    null, 
+                    reason,
                     sessionManager.getUsername()
                 );
                 
@@ -185,11 +205,6 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
             })
             .setNegativeButton("Cancel", null)
             .show();
-    }
-    
-    @Override
-    public void onView(VisaApplication application) {
-        showApplicationDetails(application);
     }
     
     private void showApprovalDialog(VisaApplication application) {
@@ -258,5 +273,49 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
             })
             .setNegativeButton("Cancel", null)
             .show();
+    }
+    
+    private void showPostNoticeDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_post_notice, null);
+        
+        TextInputEditText edtNoticeTitle = dialogView.findViewById(R.id.edtNoticeTitle);
+        TextInputEditText edtNoticeContent = dialogView.findViewById(R.id.edtNoticeContent);
+        RadioButton radioMyCountry = dialogView.findViewById(R.id.radioMyCountry);
+        RadioButton radioAllCountries = dialogView.findViewById(R.id.radioAllCountries);
+        
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create();
+        
+        dialogView.findViewById(R.id.btnCancelNotice).setOnClickListener(v -> dialog.dismiss());
+        
+        dialogView.findViewById(R.id.btnSubmitNotice).setOnClickListener(v -> {
+            String title = edtNoticeTitle.getText().toString().trim();
+            String content = edtNoticeContent.getText().toString().trim();
+            
+            if (title.isEmpty()) {
+                Toast.makeText(this, "Please enter notice title", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            if (content.isEmpty()) {
+                Toast.makeText(this, "Please enter notice content", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            String country = radioMyCountry.isChecked() ? adminCountry : null;
+            String postedBy = sessionManager.getUsername();
+            
+            long result = dbHelper.postNotice(title, content, country, postedBy);
+            
+            if (result > 0) {
+                Toast.makeText(this, "Notice posted successfully", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+            } else {
+                Toast.makeText(this, "Failed to post notice", Toast.LENGTH_SHORT).show();
+            }
+        });
+        
+        dialog.show();
     }
 }
