@@ -25,12 +25,14 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
     
     private static final String DATABASE_NAME = "visadb.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
     
     // Table names
     private static final String TABLE_ADMINS = "admins";
     private static final String TABLE_APPLICANTS = "applicants";
     private static final String TABLE_VISA_DETAILS = "visa_details";
+    private static final String TABLE_MESSAGES = "messages";
+    private static final String TABLE_NOTICES = "notices";
     
     // Admin table columns
     private static final String COL_ADMIN_ID = "id";
@@ -57,6 +59,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_APP_VISA_DURATION = "visa_duration";
     private static final String COL_APP_APPROVED_BY = "approved_by";
     private static final String COL_APP_APPROVAL_DATE = "approval_date";
+    private static final String COL_APP_REJECTION_REASON = "rejection_reason";
+    private static final String COL_APP_REJECTED_BY = "rejected_by";
     private static final String COL_APP_CREATED_AT = "created_at";
     
     // Visa details table columns
@@ -64,6 +68,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_DETAIL_APPLICATION_ID = "application_id";
     private static final String COL_DETAIL_FIELD_NAME = "field_name";
     private static final String COL_DETAIL_FIELD_VALUE = "field_value";
+    
+    // Messages table columns
+    private static final String COL_MSG_ID = "id";
+    private static final String COL_MSG_APPLICATION_ID = "application_id";
+    private static final String COL_MSG_SENDER_TYPE = "sender_type";
+    private static final String COL_MSG_SENDER_NAME = "sender_name";
+    private static final String COL_MSG_MESSAGE = "message";
+    private static final String COL_MSG_IS_READ = "is_read";
+    private static final String COL_MSG_CREATED_AT = "created_at";
+    
+    // Notices table columns
+    private static final String COL_NOTICE_ID = "id";
+    private static final String COL_NOTICE_TITLE = "title";
+    private static final String COL_NOTICE_CONTENT = "content";
+    private static final String COL_NOTICE_COUNTRY = "country";
+    private static final String COL_NOTICE_POSTED_BY = "posted_by";
+    private static final String COL_NOTICE_CREATED_AT = "created_at";
     
     private static DatabaseHelper instance;
     
@@ -108,6 +129,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 COL_APP_VISA_DURATION + " TEXT, " +
                 COL_APP_APPROVED_BY + " TEXT, " +
                 COL_APP_APPROVAL_DATE + " DATETIME, " +
+                COL_APP_REJECTION_REASON + " TEXT, " +
+                COL_APP_REJECTED_BY + " TEXT, " +
                 COL_APP_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP)";
         db.execSQL(createApplicantsTable);
         
@@ -121,16 +144,60 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 TABLE_APPLICANTS + "(" + COL_APP_APPLICATION_ID + "))";
         db.execSQL(createVisaDetailsTable);
         
+        // Create messages table
+        String createMessagesTable = "CREATE TABLE " + TABLE_MESSAGES + " (" +
+                COL_MSG_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                COL_MSG_APPLICATION_ID + " TEXT NOT NULL, " +
+                COL_MSG_SENDER_TYPE + " TEXT NOT NULL, " +
+                COL_MSG_SENDER_NAME + " TEXT NOT NULL, " +
+                COL_MSG_MESSAGE + " TEXT NOT NULL, " +
+                COL_MSG_IS_READ + " INTEGER DEFAULT 0, " +
+                COL_MSG_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP, " +
+                "FOREIGN KEY(" + COL_MSG_APPLICATION_ID + ") REFERENCES " +
+                TABLE_APPLICANTS + "(" + COL_APP_APPLICATION_ID + "))";
+        db.execSQL(createMessagesTable);
+        
+        // Create notices table
+        String createNoticesTable = "CREATE TABLE " + TABLE_NOTICES + " (" +
+                COL_NOTICE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                COL_NOTICE_TITLE + " TEXT NOT NULL, " +
+                COL_NOTICE_CONTENT + " TEXT NOT NULL, " +
+                COL_NOTICE_COUNTRY + " TEXT, " +
+                COL_NOTICE_POSTED_BY + " TEXT NOT NULL, " +
+                COL_NOTICE_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP)";
+        db.execSQL(createNoticesTable);
+        
         // Initialize default admin accounts
         initializeAdmins(db);
     }
     
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_VISA_DETAILS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_APPLICANTS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_ADMINS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            // Add new columns to applicants table
+            db.execSQL("ALTER TABLE " + TABLE_APPLICANTS + " ADD COLUMN " + COL_APP_REJECTION_REASON + " TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_APPLICANTS + " ADD COLUMN " + COL_APP_REJECTED_BY + " TEXT");
+            
+            // Create new tables
+            String createMessagesTable = "CREATE TABLE IF NOT EXISTS " + TABLE_MESSAGES + " (" +
+                    COL_MSG_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COL_MSG_APPLICATION_ID + " TEXT NOT NULL, " +
+                    COL_MSG_SENDER_TYPE + " TEXT NOT NULL, " +
+                    COL_MSG_SENDER_NAME + " TEXT NOT NULL, " +
+                    COL_MSG_MESSAGE + " TEXT NOT NULL, " +
+                    COL_MSG_IS_READ + " INTEGER DEFAULT 0, " +
+                    COL_MSG_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP)";
+            db.execSQL(createMessagesTable);
+            
+            String createNoticesTable = "CREATE TABLE IF NOT EXISTS " + TABLE_NOTICES + " (" +
+                    COL_NOTICE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COL_NOTICE_TITLE + " TEXT NOT NULL, " +
+                    COL_NOTICE_CONTENT + " TEXT NOT NULL, " +
+                    COL_NOTICE_COUNTRY + " TEXT, " +
+                    COL_NOTICE_POSTED_BY + " TEXT NOT NULL, " +
+                    COL_NOTICE_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP)";
+            db.execSQL(createNoticesTable);
+        }
     }
     
     /**
@@ -228,7 +295,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_APP_VISA_TYPE, applicant.getVisaType());
         values.put(COL_APP_STATUS, applicant.getStatus());
         
-        return db.insert(TABLE_APPLICANTS, null, values);
+        long result = -1;
+        try {
+            db.beginTransaction();
+            result = db.insert(TABLE_APPLICANTS, null, values);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
+        
+        return result;
     }
     
     /**
@@ -237,12 +315,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void insertVisaDetails(String applicationId, Map<String, String> details) {
         SQLiteDatabase db = this.getWritableDatabase();
         
-        for (Map.Entry<String, String> entry : details.entrySet()) {
-            ContentValues values = new ContentValues();
-            values.put(COL_DETAIL_APPLICATION_ID, applicationId);
-            values.put(COL_DETAIL_FIELD_NAME, entry.getKey());
-            values.put(COL_DETAIL_FIELD_VALUE, entry.getValue());
-            db.insert(TABLE_VISA_DETAILS, null, values);
+        try {
+            db.beginTransaction();
+            for (Map.Entry<String, String> entry : details.entrySet()) {
+                ContentValues values = new ContentValues();
+                values.put(COL_DETAIL_APPLICATION_ID, applicationId);
+                values.put(COL_DETAIL_FIELD_NAME, entry.getKey());
+                values.put(COL_DETAIL_FIELD_VALUE, entry.getValue());
+                db.insert(TABLE_VISA_DETAILS, null, values);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
     }
     
@@ -333,10 +417,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             values.put(COL_APP_APPROVAL_DATE, currentDate);
         }
         
-        int rowsAffected = db.update(TABLE_APPLICANTS,
-                values,
-                COL_APP_APPLICATION_ID + " = ?",
-                new String[]{applicationId});
+        int rowsAffected = 0;
+        try {
+            db.beginTransaction();
+            rowsAffected = db.update(TABLE_APPLICANTS,
+                    values,
+                    COL_APP_APPLICATION_ID + " = ?",
+                    new String[]{applicationId});
+            if (rowsAffected > 0) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
         
         return rowsAffected > 0;
     }
@@ -356,10 +449,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_APP_APPROVED_BY, approvedBy);
         values.put(COL_APP_APPROVAL_DATE, currentDate);
         
-        int rowsAffected = db.update(TABLE_APPLICANTS,
-                values,
-                COL_APP_APPLICATION_ID + " = ?",
-                new String[]{applicationId});
+        int rowsAffected = 0;
+        try {
+            db.beginTransaction();
+            rowsAffected = db.update(TABLE_APPLICANTS,
+                    values,
+                    COL_APP_APPLICATION_ID + " = ?",
+                    new String[]{applicationId});
+            if (rowsAffected > 0) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
         
         return rowsAffected > 0;
     }
@@ -373,10 +475,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         
         values.put(COL_APP_STATUS, "Rejected");
         
-        int rowsAffected = db.update(TABLE_APPLICANTS,
-                values,
-                COL_APP_APPLICATION_ID + " = ?",
-                new String[]{applicationId});
+        int rowsAffected = 0;
+        try {
+            db.beginTransaction();
+            rowsAffected = db.update(TABLE_APPLICANTS,
+                    values,
+                    COL_APP_APPLICATION_ID + " = ?",
+                    new String[]{applicationId});
+            if (rowsAffected > 0) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
         
         return rowsAffected > 0;
     }
@@ -522,6 +633,231 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         
         applicant.setCreatedAt(cursor.getString(cursor.getColumnIndexOrThrow(COL_APP_CREATED_AT)));
         
+        int rejectionReasonIndex = cursor.getColumnIndex(COL_APP_REJECTION_REASON);
+        if (rejectionReasonIndex != -1 && !cursor.isNull(rejectionReasonIndex)) {
+            applicant.setRejectionReason(cursor.getString(rejectionReasonIndex));
+        }
+        
+        int rejectedByIndex = cursor.getColumnIndex(COL_APP_REJECTED_BY);
+        if (rejectedByIndex != -1 && !cursor.isNull(rejectedByIndex)) {
+            applicant.setRejectedBy(cursor.getString(rejectedByIndex));
+        }
+        
         return applicant;
+    }
+    
+    // ==================== MESSAGE METHODS ====================
+    
+    /**
+     * Send a message
+     */
+    public long sendMessage(String applicationId, String senderType, String senderName, String message) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COL_MSG_APPLICATION_ID, applicationId);
+        values.put(COL_MSG_SENDER_TYPE, senderType);
+        values.put(COL_MSG_SENDER_NAME, senderName);
+        values.put(COL_MSG_MESSAGE, message);
+        values.put(COL_MSG_IS_READ, 0);
+        
+        long result = -1;
+        try {
+            db.beginTransaction();
+            result = db.insert(TABLE_MESSAGES, null, values);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
+        
+        return result;
+    }
+    
+    /**
+     * Get messages for an application
+     */
+    public List<Map<String, String>> getMessages(String applicationId) {
+        List<Map<String, String>> messages = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        Cursor cursor = db.query(TABLE_MESSAGES,
+                null,
+                COL_MSG_APPLICATION_ID + " = ?",
+                new String[]{applicationId},
+                null, null,
+                COL_MSG_CREATED_AT + " ASC");
+        
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                Map<String, String> message = new HashMap<>();
+                message.put("id", String.valueOf(cursor.getInt(cursor.getColumnIndexOrThrow(COL_MSG_ID))));
+                message.put("sender_type", cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_SENDER_TYPE)));
+                message.put("sender_name", cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_SENDER_NAME)));
+                message.put("message", cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_MESSAGE)));
+                message.put("is_read", String.valueOf(cursor.getInt(cursor.getColumnIndexOrThrow(COL_MSG_IS_READ))));
+                message.put("created_at", cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_CREATED_AT)));
+                messages.add(message);
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        
+        return messages;
+    }
+    
+    /**
+     * Mark message as read
+     */
+    public void markMessageAsRead(int messageId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_MSG_IS_READ, 1);
+        
+        try {
+            db.beginTransaction();
+            db.update(TABLE_MESSAGES,
+                    values,
+                    COL_MSG_ID + " = ?",
+                    new String[]{String.valueOf(messageId)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+    
+    /**
+     * Mark all messages from a sender type as read for an application
+     */
+    public void markMessagesAsRead(String applicationId, String senderType) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_MSG_IS_READ, 1);
+        
+        try {
+            db.beginTransaction();
+            db.update(TABLE_MESSAGES,
+                    values,
+                    COL_MSG_APPLICATION_ID + " = ? AND " + COL_MSG_SENDER_TYPE + " = ?",
+                    new String[]{applicationId, senderType});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+    
+    /**
+     * Get unread message count for application
+     */
+    public int getUnreadMessageCount(String applicationId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_MESSAGES + " WHERE " + 
+                COL_MSG_APPLICATION_ID + " = ? AND " + COL_MSG_IS_READ + " = 0",
+                new String[]{applicationId});
+        
+        int count = 0;
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+        cursor.close();
+        return count;
+    }
+    
+    // ==================== NOTICE METHODS ====================
+    
+    /**
+     * Post a notice
+     */
+    public long postNotice(String title, String content, String country, String postedBy) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COL_NOTICE_TITLE, title);
+        values.put(COL_NOTICE_CONTENT, content);
+        values.put(COL_NOTICE_COUNTRY, country);
+        values.put(COL_NOTICE_POSTED_BY, postedBy);
+        
+        long result = -1;
+        try {
+            db.beginTransaction();
+            result = db.insert(TABLE_NOTICES, null, values);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+            }
+        } finally {
+            db.endTransaction();
+        }
+        
+        return result;
+    }
+    
+    /**
+     * Get all notices (global and country-specific)
+     */
+    public List<Map<String, String>> getNotices(String country) {
+        List<Map<String, String>> notices = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        Cursor cursor = db.rawQuery(
+                "SELECT * FROM " + TABLE_NOTICES + " WHERE " +
+                COL_NOTICE_COUNTRY + " IS NULL OR " + COL_NOTICE_COUNTRY + " = ? " +
+                "ORDER BY " + COL_NOTICE_CREATED_AT + " DESC",
+                new String[]{country});
+        
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                Map<String, String> notice = new HashMap<>();
+                notice.put("id", String.valueOf(cursor.getInt(cursor.getColumnIndexOrThrow(COL_NOTICE_ID))));
+                notice.put("title", cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTICE_TITLE)));
+                notice.put("content", cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTICE_CONTENT)));
+                
+                int countryIndex = cursor.getColumnIndex(COL_NOTICE_COUNTRY);
+                if (countryIndex != -1 && !cursor.isNull(countryIndex)) {
+                    notice.put("country", cursor.getString(countryIndex));
+                } else {
+                    notice.put("country", "All Countries");
+                }
+                
+                notice.put("posted_by", cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTICE_POSTED_BY)));
+                notice.put("created_at", cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTICE_CREATED_AT)));
+                notices.add(notice);
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        
+        return notices;
+    }
+    
+    /**
+     * Delete a notice
+     */
+    public boolean deleteNotice(int noticeId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        int rowsAffected = db.delete(TABLE_NOTICES,
+                COL_NOTICE_ID + " = ?",
+                new String[]{String.valueOf(noticeId)});
+        return rowsAffected > 0;
+    }
+    
+    // ==================== REJECTION WITH REASON ====================
+    
+    /**
+     * Reject application with reason
+     */
+    public boolean rejectApplicationWithReason(String applicationId, String reason, String rejectedBy) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COL_APP_STATUS, "Rejected");
+        values.put(COL_APP_REJECTION_REASON, reason);
+        values.put(COL_APP_REJECTED_BY, rejectedBy);
+        
+        int rowsAffected = db.update(TABLE_APPLICANTS,
+                values,
+                COL_APP_APPLICATION_ID + " = ?",
+                new String[]{applicationId});
+        
+        return rowsAffected > 0;
     }
 }

@@ -1,5 +1,6 @@
 package com.visa.management.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -18,8 +19,9 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
     private TextView txtWelcome, txtApplicationId, txtStatus, txtVisaType, txtCountry;
     private TextView txtName, txtNationality, txtEmail, txtPhone, txtSubmissionDate;
     private TextView txtVisaDuration, txtApprovedBy, txtApprovalDate;
-    private android.view.View layoutApprovalDetails;
-    private MaterialButton btnRefresh, btnLogout;
+    private TextView txtRejectionReason, txtRejectedBy;
+    private android.view.View layoutApprovalDetails, layoutRejectionDetails;
+    private MaterialButton btnRefresh, btnLogout, btnMessages, btnNotices;
     
     private DatabaseHelper dbHelper;
     private SessionManager sessionManager;
@@ -62,9 +64,14 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
         txtVisaDuration = findViewById(R.id.txtVisaDuration);
         txtApprovedBy = findViewById(R.id.txtApprovedBy);
         txtApprovalDate = findViewById(R.id.txtApprovalDate);
+        txtRejectionReason = findViewById(R.id.txtRejectionReason);
+        txtRejectedBy = findViewById(R.id.txtRejectedBy);
         layoutApprovalDetails = findViewById(R.id.layoutApprovalDetails);
+        layoutRejectionDetails = findViewById(R.id.layoutRejectionDetails);
         btnRefresh = findViewById(R.id.btnRefresh);
         btnLogout = findViewById(R.id.btnLogout);
+        btnMessages = findViewById(R.id.btnMessages);
+        btnNotices = findViewById(R.id.btnNotices);
         
         txtWelcome.setText("Welcome, " + sessionManager.getApplicantName());
         
@@ -74,6 +81,10 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
         });
         
         btnLogout.setOnClickListener(v -> logout());
+        
+        btnMessages.setOnClickListener(v -> openMessages());
+        
+        btnNotices.setOnClickListener(v -> openNotices());
     }
     
     private void loadApplicationDetails() {
@@ -107,14 +118,21 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
             }
             txtStatus.setTextColor(statusColor);
             
-            // Show approval details if approved
-            if (applicant.getStatus().equals("Approved") && applicant.getVisaDuration() != null) {
+            // Show/hide approval or rejection details based on status
+            if (applicant.getStatus().equals("Approved")) {
                 layoutApprovalDetails.setVisibility(android.view.View.VISIBLE);
+                layoutRejectionDetails.setVisibility(android.view.View.GONE);
                 txtVisaDuration.setText(applicant.getVisaDuration());
                 txtApprovedBy.setText(applicant.getApprovedBy() != null ? applicant.getApprovedBy() : "N/A");
                 txtApprovalDate.setText(applicant.getApprovalDate() != null ? applicant.getApprovalDate() : "N/A");
+            } else if (applicant.getStatus().equals("Rejected")) {
+                layoutApprovalDetails.setVisibility(android.view.View.GONE);
+                layoutRejectionDetails.setVisibility(android.view.View.VISIBLE);
+                txtRejectionReason.setText(applicant.getRejectionReason() != null ? applicant.getRejectionReason() : "No reason provided");
+                txtRejectedBy.setText(applicant.getRejectedBy() != null ? applicant.getRejectedBy() : "N/A");
             } else {
                 layoutApprovalDetails.setVisibility(android.view.View.GONE);
+                layoutRejectionDetails.setVisibility(android.view.View.GONE);
             }
         } else {
             Toast.makeText(this, "Application not found", Toast.LENGTH_SHORT).show();
@@ -154,5 +172,17 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
             })
             .setNegativeButton("Cancel", null)
             .show();
+    }
+    
+    private void openMessages() {
+        Intent intent = new Intent(this, MessagesActivity.class);
+        intent.putExtra("applicationId", applicationId);
+        startActivity(intent);
+    }
+    
+    private void openNotices() {
+        Intent intent = new Intent(this, NoticesActivity.class);
+        intent.putExtra("country", dbHelper.getApplicantByApplicationId(applicationId).getCountry());
+        startActivity(intent);
     }
 }

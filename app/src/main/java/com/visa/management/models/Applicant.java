@@ -21,6 +21,8 @@ public class Applicant {
     private String visaDuration;
     private String approvedBy;
     private String approvalDate;
+    private String rejectionReason;
+    private String rejectedBy;
     private String createdAt;
     
     // Constructors
@@ -175,5 +177,21 @@ public class Applicant {
     
     public void setCreatedAt(String createdAt) {
         this.createdAt = createdAt;
+    }
+    
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+    
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
+    }
+    
+    public String getRejectedBy() {
+        return rejectedBy;
+    }
+    
+    public void setRejectedBy(String rejectedBy) {
+        this.rejectedBy = rejectedBy;
     }
 }

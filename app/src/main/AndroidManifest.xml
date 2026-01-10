@@ -72,6 +72,18 @@
             android:name=".activities.AdminDashboardActivity"
             android:exported="false"
             android:screenOrientation="portrait"/>
+        
+        <!-- Messages Activity -->
+        <activity
+            android:name=".activities.MessagesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"/>
+        
+        <!-- Notices Activity -->
+        <activity
+            android:name=".activities.NoticesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"/>
 
         <!-- Application Details Activity -->
         <activity
