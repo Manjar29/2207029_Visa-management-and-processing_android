@@ -10,7 +10,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.visa.management.R;
-import com.visa.management.database.DatabaseHelper;
+import com.visa.management.database.FirebaseHelper;
 import com.visa.management.models.Applicant;
 import com.visa.management.utils.SessionManager;
 
@@ -23,7 +23,7 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
     private android.view.View layoutApprovalDetails, layoutRejectionDetails;
     private MaterialButton btnRefresh, btnLogout, btnMessages, btnNotices;
     
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
     private SessionManager sessionManager;
     private String applicationId;
     
@@ -32,7 +32,7 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_applicant_dashboard);
         
-        dbHelper = DatabaseHelper.getInstance(this);
+        firebaseHelper = FirebaseHelper.getInstance();
         sessionManager = SessionManager.getInstance(this);
         
         if (!sessionManager.isApplicantLoggedIn()) {
@@ -88,8 +88,21 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
     }
     
     private void loadApplicationDetails() {
-        Applicant applicant = dbHelper.getApplicantByApplicationId(applicationId);
-        
+        firebaseHelper.getApplicantByApplicationId(applicationId, new FirebaseHelper.OnApplicantListener() {
+            @Override
+            public void onSuccess(Applicant applicant) {
+                updateUI(applicant);
+            }
+            
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(ApplicantDashboardActivity.this, "Failed to load application: " + error, Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
+    }
+    
+    private void updateUI(Applicant applicant) {
         if (applicant != null) {
             txtApplicationId.setText(applicant.getApplicationId());
             txtStatus.setText(applicant.getStatus());
@@ -181,8 +194,20 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
     }
     
     private void openNotices() {
-        Intent intent = new Intent(this, NoticesActivity.class);
-        intent.putExtra("country", dbHelper.getApplicantByApplicationId(applicationId).getCountry());
-        startActivity(intent);
+        firebaseHelper.getApplicantByApplicationId(applicationId, new FirebaseHelper.OnApplicantListener() {
+            @Override
+            public void onSuccess(Applicant applicant) {
+                if (applicant != null) {
+                    Intent intent = new Intent(ApplicantDashboardActivity.this, NoticesActivity.class);
+                    intent.putExtra("country", applicant.getCountry());
+                    startActivity(intent);
+                }
+            }
+            
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(ApplicantDashboardActivity.this, "Failed to load application details", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

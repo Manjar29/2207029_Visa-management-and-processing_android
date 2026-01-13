@@ -7,31 +7,32 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.visa.management.R;
-import com.visa.management.database.DatabaseHelper;
+import com.visa.management.database.FirebaseHelper;
 import com.visa.management.models.Applicant;
 import android.view.View;
 import android.widget.TextView;
 
 public class CheckStatusActivity extends AppCompatActivity {
     
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
     
     // Input Fields
-    private TextInputEditText edtApplicationId, edtPassword;
+    private TextInputEditText edtApplicationId;
     private MaterialButton btnCheckStatus, btnBack;
     
     // Status Card
     private MaterialCardView cardStatus;
     private TextView txtApplicationId, txtApplicantName, txtVisaType, txtCountry;
     private TextView txtStatus, txtSubmittedDate, txtVisaDuration, txtApprovedBy;
-    private View layoutApprovalInfo;
+    private TextView txtRejectionReason, txtRejectedBy, txtBanUntil;
+    private View layoutApprovalInfo, layoutRejectionInfo;
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_check_status);
         
-        dbHelper = DatabaseHelper.getInstance(this);
+        firebaseHelper = FirebaseHelper.getInstance();
         initializeViews();
         setupListeners();
     }
@@ -39,7 +40,6 @@ public class CheckStatusActivity extends AppCompatActivity {
     private void initializeViews() {
         // Input Fields
         edtApplicationId = findViewById(R.id.edtApplicationId);
-        edtPassword = findViewById(R.id.edtPassword);
         btnCheckStatus = findViewById(R.id.btnCheckStatus);
         btnBack = findViewById(R.id.btnBack);
         
@@ -53,7 +53,11 @@ public class CheckStatusActivity extends AppCompatActivity {
         txtSubmittedDate = findViewById(R.id.txtSubmittedDate);
         txtVisaDuration = findViewById(R.id.txtVisaDuration);
         txtApprovedBy = findViewById(R.id.txtApprovedBy);
+        txtRejectionReason = findViewById(R.id.txtRejectionReason);
+        txtRejectedBy = findViewById(R.id.txtRejectedBy);
+        txtBanUntil = findViewById(R.id.txtBanUntil);
         layoutApprovalInfo = findViewById(R.id.layoutApprovalInfo);
+        layoutRejectionInfo = findViewById(R.id.layoutRejectionInfo);
         
         // Initially hide status card
         cardStatus.setVisibility(View.GONE);
@@ -66,7 +70,6 @@ public class CheckStatusActivity extends AppCompatActivity {
     
     private void checkStatus() {
         String applicationId = edtApplicationId.getText().toString().trim();
-        String password = edtPassword.getText().toString().trim();
         
         // Validate inputs
         if (applicationId.isEmpty()) {
@@ -75,21 +78,19 @@ public class CheckStatusActivity extends AppCompatActivity {
             return;
         }
         
-        if (password.isEmpty()) {
-            edtPassword.setError("Password is required");
-            edtPassword.requestFocus();
-            return;
-        }
-        
-        // Verify credentials
-        Applicant applicant = dbHelper.verifyApplicantLogin(applicationId, password);
-        
-        if (applicant != null) {
-            displayStatus(applicant);
-        } else {
-            Toast.makeText(this, "Invalid Application ID or Password", Toast.LENGTH_SHORT).show();
-            cardStatus.setVisibility(View.GONE);
-        }
+        // Check status without password
+        firebaseHelper.getApplicantByApplicationId(applicationId, new FirebaseHelper.OnApplicantListener() {
+            @Override
+            public void onSuccess(Applicant applicant) {
+                displayStatus(applicant);
+            }
+            
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(CheckStatusActivity.this, "Application ID not found", Toast.LENGTH_SHORT).show();
+                cardStatus.setVisibility(View.GONE);
+            }
+        });
     }
     
     private void displayStatus(Applicant applicant) {
@@ -111,16 +112,40 @@ public class CheckStatusActivity extends AppCompatActivity {
             case "Processing":
                 txtStatus.setTextColor(getColor(R.color.status_processing));
                 layoutApprovalInfo.setVisibility(View.GONE);
+                layoutRejectionInfo.setVisibility(View.GONE);
                 break;
             case "Approved":
                 txtStatus.setTextColor(getColor(R.color.status_approved));
                 layoutApprovalInfo.setVisibility(View.VISIBLE);
+                layoutRejectionInfo.setVisibility(View.GONE);
                 txtVisaDuration.setText("Visa Duration: " + applicant.getVisaDuration());
                 txtApprovedBy.setText("Approved By: " + applicant.getApprovedBy());
                 break;
             case "Rejected":
                 txtStatus.setTextColor(getColor(R.color.status_rejected));
                 layoutApprovalInfo.setVisibility(View.GONE);
+                layoutRejectionInfo.setVisibility(View.VISIBLE);
+                
+                // Show rejection details
+                if (applicant.getRejectionReason() != null && !applicant.getRejectionReason().isEmpty()) {
+                    txtRejectionReason.setText("Reason: " + applicant.getRejectionReason());
+                }
+                
+                if (applicant.getRejectedBy() != null && !applicant.getRejectedBy().isEmpty()) {
+                    txtRejectedBy.setText("Rejected By: " + applicant.getRejectedBy());
+                }
+                
+                // Show ban information if exists
+                if (applicant.getBannedUntil() != null && !applicant.getBannedUntil().isEmpty()) {
+                    txtBanUntil.setVisibility(View.VISIBLE);
+                    if (applicant.getBannedUntil().equals("Permanent")) {
+                        txtBanUntil.setText("⚠ PERMANENTLY BANNED from applying");
+                    } else {
+                        txtBanUntil.setText("⚠ Banned Until: " + applicant.getBannedUntil());
+                    }
+                } else {
+                    txtBanUntil.setVisibility(View.GONE);
+                }
                 break;
         }
     }
