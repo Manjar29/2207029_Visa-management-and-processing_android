@@ -32,12 +32,19 @@
             android:screenOrientation="portrait"
             android:parentActivityName=".activities.HomeActivity"/>
 
+        <!-- View Notices Activity -->
+        <activity
+            android:name=".activities.ViewNoticesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.SelectCountryActivity"/>
+
         <!-- Select Visa Type Activity -->
         <activity
             android:name=".activities.SelectVisaTypeActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:parentActivityName=".activities.SelectCountryActivity"/>
+            android:parentActivityName=".activities.ViewNoticesActivity"/>
 
         <!-- Apply Visa Activity -->
         <activity
@@ -88,6 +95,27 @@
         <!-- Application Details Activity -->
         <activity
             android:name=".activities.ApplicationDetailsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.AdminDashboardActivity"/>
+        
+        <!-- Forgot Password Activity -->
+        <activity
+            android:name=".activities.ForgotPasswordActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.LoginActivity"/>
+        
+        <!-- My Account Activity -->
+        <activity
+            android:name=".activities.MyAccountActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".activities.AdminDashboardActivity"/>
+
+        <!-- Manage Notices Activity -->
+        <activity
+            android:name=".activities.ManageNoticesActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:parentActivityName=".activities.AdminDashboardActivity"/>

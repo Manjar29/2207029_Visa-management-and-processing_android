@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    
+    <item
+        android:id="@+id/action_manage_notices"
+        android:title="Manage Notices"
+        android:icon="@android:drawable/ic_menu_info_details"
+        app:showAsAction="ifRoom|withText"/>
+    
+    <item
+        android:id="@+id/action_my_account"
+        android:title="My Account"
+        android:icon="@drawable/ic_account"
+        app:showAsAction="ifRoom|withText"/>
+        
+</menu>

@@ -24,7 +24,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Enter your Application ID and Password to check your visa application status"
+            android:text="Enter your Application ID to check your visa application status"
             android:textSize="14sp"
             android:textColor="@android:color/darker_gray"
             android:layout_marginBottom="24dp"/>
@@ -46,26 +46,13 @@
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp">
+                    android:layout_marginBottom="16dp">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/edtApplicationId"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Application ID"
                         android:inputType="text"/>
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:endIconMode="password_toggle"
-                    android:layout_marginBottom="16dp">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/edtPassword"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Password"
-                        android:inputType="textPassword"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -248,6 +235,53 @@
                         android:layout_height="wrap_content"
                         android:text="Approved By: admin_usa"
                         android:textSize="14sp"/>
+                </LinearLayout>
+
+                <!-- Rejection Information (visible only when rejected) -->
+                <LinearLayout
+                    android:id="@+id/layoutRejectionInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="#FFEBEE"
+                    android:padding="12dp"
+                    android:visibility="gone"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="✗ Rejection Details"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/status_rejected"
+                        android:layout_marginBottom="8dp"/>
+
+                    <TextView
+                        android:id="@+id/txtRejectionReason"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Reason: Incomplete documents"
+                        android:textSize="14sp"
+                        android:layout_marginBottom="4dp"/>
+
+                    <TextView
+                        android:id="@+id/txtRejectedBy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Rejected By: admin_usa"
+                        android:textSize="14sp"
+                        android:layout_marginBottom="8dp"/>
+
+                    <TextView
+                        android:id="@+id/txtBanUntil"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Banned Until: 2026-02-10"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/status_rejected"
+                        android:visibility="gone"/>
                 </LinearLayout>
 
             </LinearLayout>

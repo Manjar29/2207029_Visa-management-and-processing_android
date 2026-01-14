@@ -9,6 +9,8 @@ public class Admin {
     private String password;
     private String country;
     private String createdAt;
+    private String nickname;
+    private String profilePicUrl;
     
     // Constructors
     public Admin() {
@@ -59,5 +61,21 @@ public class Admin {
     
     public void setCreatedAt(String createdAt) {
         this.createdAt = createdAt;
+    }
+    
+    public String getNickname() {
+        return nickname;
+    }
+    
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
+    }
+    
+    public String getProfilePicUrl() {
+        return profilePicUrl;
+    }
+    
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
     }
 }

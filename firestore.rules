@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Admins collection - Allow all operations for development
+    match /admins/{adminId} {
+      allow read, write: if true;
+    }
+    
+    // Applicants collection - Allow all operations for development
+    match /applicants/{applicationId} {
+      allow read, write: if true;
+    }
+    
+    // Visa details collection
+    match /visa_details/{detailId} {
+      allow read, write: if true;
+    }
+    
+    // Messages collection
+    match /messages/{messageId} {
+      allow read, write: if true;
+    }
+    
+    // Notices collection
+    match /notices/{noticeId} {
+      allow read, write: if true;
+    }
+  }
+}

@@ -29,6 +29,34 @@
             android:layout_marginBottom="24dp"
             android:textAlignment="center"/>
 
+        <!-- Notices Section -->
+        <LinearLayout
+            android:id="@+id/noticesSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/txtNoticeHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Important Notices"
+                style="@style/TextTitle"
+                android:textColor="@color/accent"
+                android:layout_marginBottom="12dp"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerNotices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"/>
+
+        </LinearLayout>
+
+        <!-- Visa Types Section -->
+
         <!-- Tourist Visa -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardTourist"

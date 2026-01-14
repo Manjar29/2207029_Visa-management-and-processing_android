@@ -63,6 +63,26 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
         loadApplications();
     }
     
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_admin_dashboard, menu);
+        return true;
+    }
+    
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_my_account) {
+            Intent intent = new Intent(this, MyAccountActivity.class);
+            startActivity(intent);
+            return true;
+        } else if (item.getItemId() == R.id.action_manage_notices) {
+            Intent intent = new Intent(this, ManageNoticesActivity.class);
+            startActivity(intent);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+    
     private void initializeViews() {
         txtWelcome = findViewById(R.id.txtWelcome);
         txtCountry = findViewById(R.id.txtCountry);
@@ -208,16 +228,22 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
         android.widget.AutoCompleteTextView spinnerBanDuration = dialogView.findViewById(R.id.spinnerBanDuration);
         
         // Setup ban duration options
-        String[] banOptions = {"No Ban", "7 Days", "30 Days", "90 Days", "180 Days", "365 Days (1 Year)", "Permanent"};
+        String[] banOptions = {"No Ban", "1 Month", "3 Months", "6 Months", "1 Year", "Permanent"};
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
             android.R.layout.simple_dropdown_item_1line, banOptions);
         spinnerBanDuration.setAdapter(adapter);
         spinnerBanDuration.setText("No Ban", false);
         
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Reject Application")
             .setView(dialogView)
-            .setPositiveButton("Reject", (dialog, which) -> {
+            .setPositiveButton("Reject", null) // Set to null initially
+            .setNegativeButton("Cancel", null)
+            .create();
+        
+        dialog.setOnShowListener(dialogInterface -> {
+            android.widget.Button button = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            button.setOnClickListener(view -> {
                 String reason = edtReason.getText().toString().trim();
                 if (reason.isEmpty()) {
                     Toast.makeText(this, "Please enter rejection reason", Toast.LENGTH_SHORT).show();
@@ -225,24 +251,38 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
                 }
                 
                 // Calculate ban until date
-                final String banDuration;
                 String selectedBan = spinnerBanDuration.getText().toString();
+                String banDuration = null;
+                
+                android.util.Log.d("AdminDashboard", "Selected ban option: " + selectedBan);
+                
                 if (!selectedBan.equals("No Ban")) {
                     banDuration = calculateBanDate(selectedBan);
+                    android.util.Log.d("AdminDashboard", "Calculated ban date: " + banDuration);
                 } else {
-                    banDuration = null;
+                    android.util.Log.d("AdminDashboard", "No ban applied");
                 }
+                
+                final String finalBanDuration = banDuration;
                 
                 firebaseHelper.rejectApplicationWithReason(
                     application.getApplicationId(), 
                     reason,
                     sessionManager.getUsername(),
-                    banDuration,
+                    finalBanDuration,
                     new FirebaseHelper.OnUpdateListener() {
                         @Override
                         public void onSuccess() {
-                            String banMsg = banDuration != null ? " and banned until " + banDuration : "";
-                            Toast.makeText(AdminDashboardActivity.this, "Application rejected" + banMsg, Toast.LENGTH_SHORT).show();
+                            String banMsg = finalBanDuration != null ? " and banned until " + finalBanDuration : " (No ban applied)";
+                            android.util.Log.d("AdminDashboard", "Rejection successful: " + banMsg);
+                            
+                            new AlertDialog.Builder(AdminDashboardActivity.this)
+                                .setTitle("Success")
+                                .setMessage("Application rejected successfully" + banMsg)
+                                .setPositiveButton("OK", null)
+                                .show();
+                            
+                            dialog.dismiss();
                             loadApplications();
                         }
                         
@@ -252,9 +292,10 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
                         }
                     }
                 );
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
+            });
+        });
+        
+        dialog.show();
     }
     
     private void showApprovalDialog(VisaApplication application) {
@@ -294,27 +335,10 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
     }
     
     private void showApplicationDetails(VisaApplication application) {
-        StringBuilder details = new StringBuilder();
-        details.append("Application ID: ").append(application.getApplicationId()).append("\n\n");
-        details.append("Name: ").append(application.getFullName()).append("\n");
-        details.append("Nationality: ").append(application.getNationality()).append("\n");
-        details.append("Passport: ").append(application.getPassport()).append("\n");
-        details.append("Email: ").append(application.getEmail()).append("\n");
-        details.append("Phone: ").append(application.getPhone()).append("\n");
-        details.append("Visa Type: ").append(application.getVisaType()).append("\n");
-        details.append("Status: ").append(application.getStatus()).append("\n");
-        details.append("Submitted: ").append(application.getCreatedAt()).append("\n");
-        
-        if (application.getStatus().equals("Approved")) {
-            details.append("\nVisa Duration: ").append(application.getVisaDuration());
-            details.append("\nApproved By: ").append(application.getApprovedBy());
-        }
-        
-        new AlertDialog.Builder(this)
-            .setTitle("Application Details")
-            .setMessage(details.toString())
-            .setPositiveButton("Close", null)
-            .show();
+        // Navigate to full ApplicationDetailsActivity
+        Intent intent = new Intent(this, ApplicationDetailsActivity.class);
+        intent.putExtra("applicationId", application.getApplicationId());
+        startActivity(intent);
     }
     
     private void logout() {
@@ -323,6 +347,9 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
             .setMessage("Are you sure you want to logout?")
             .setPositiveButton("Logout", (dialog, which) -> {
                 sessionManager.clearSession();
+                Intent intent = new Intent(AdminDashboardActivity.this, LoginActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
                 finish();
             })
             .setNegativeButton("Cancel", null)
@@ -333,19 +360,16 @@ public class AdminDashboardActivity extends AppCompatActivity implements Applica
         java.util.Calendar calendar = java.util.Calendar.getInstance();
         
         switch (banOption) {
-            case "7 Days":
-                calendar.add(java.util.Calendar.DAY_OF_YEAR, 7);
+            case "1 Month":
+                calendar.add(java.util.Calendar.MONTH, 1);
                 break;
-            case "30 Days":
-                calendar.add(java.util.Calendar.DAY_OF_YEAR, 30);
+            case "3 Months":
+                calendar.add(java.util.Calendar.MONTH, 3);
                 break;
-            case "90 Days":
-                calendar.add(java.util.Calendar.DAY_OF_YEAR, 90);
+            case "6 Months":
+                calendar.add(java.util.Calendar.MONTH, 6);
                 break;
-            case "180 Days":
-                calendar.add(java.util.Calendar.DAY_OF_YEAR, 180);
-                break;
-            case "365 Days (1 Year)":
+            case "1 Year":
                 calendar.add(java.util.Calendar.YEAR, 1);
                 break;
             case "Permanent":

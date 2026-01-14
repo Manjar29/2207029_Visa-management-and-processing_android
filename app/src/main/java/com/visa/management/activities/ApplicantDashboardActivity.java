@@ -19,7 +19,7 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
     private TextView txtWelcome, txtApplicationId, txtStatus, txtVisaType, txtCountry;
     private TextView txtName, txtNationality, txtEmail, txtPhone, txtSubmissionDate;
     private TextView txtVisaDuration, txtApprovedBy, txtApprovalDate;
-    private TextView txtRejectionReason, txtRejectedBy;
+    private TextView txtRejectionReason, txtRejectedBy, txtBanInfo;
     private android.view.View layoutApprovalDetails, layoutRejectionDetails;
     private MaterialButton btnRefresh, btnLogout, btnMessages, btnNotices;
     
@@ -66,6 +66,7 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
         txtApprovalDate = findViewById(R.id.txtApprovalDate);
         txtRejectionReason = findViewById(R.id.txtRejectionReason);
         txtRejectedBy = findViewById(R.id.txtRejectedBy);
+        txtBanInfo = findViewById(R.id.txtBanInfo);
         layoutApprovalDetails = findViewById(R.id.layoutApprovalDetails);
         layoutRejectionDetails = findViewById(R.id.layoutRejectionDetails);
         btnRefresh = findViewById(R.id.btnRefresh);
@@ -135,6 +136,7 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
             if (applicant.getStatus().equals("Approved")) {
                 layoutApprovalDetails.setVisibility(android.view.View.VISIBLE);
                 layoutRejectionDetails.setVisibility(android.view.View.GONE);
+                txtBanInfo.setVisibility(android.view.View.GONE);
                 txtVisaDuration.setText(applicant.getVisaDuration());
                 txtApprovedBy.setText(applicant.getApprovedBy() != null ? applicant.getApprovedBy() : "N/A");
                 txtApprovalDate.setText(applicant.getApprovalDate() != null ? applicant.getApprovalDate() : "N/A");
@@ -143,9 +145,20 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
                 layoutRejectionDetails.setVisibility(android.view.View.VISIBLE);
                 txtRejectionReason.setText(applicant.getRejectionReason() != null ? applicant.getRejectionReason() : "No reason provided");
                 txtRejectedBy.setText(applicant.getRejectedBy() != null ? applicant.getRejectedBy() : "N/A");
+                if (applicant.getBannedUntil() != null && !applicant.getBannedUntil().isEmpty()) {
+                    txtBanInfo.setVisibility(android.view.View.VISIBLE);
+                    if ("Permanent".equalsIgnoreCase(applicant.getBannedUntil())) {
+                        txtBanInfo.setText("Warning: You are permanently banned from applying.");
+                    } else {
+                        txtBanInfo.setText("Warning: You are banned until: " + applicant.getBannedUntil());
+                    }
+                } else {
+                    txtBanInfo.setVisibility(android.view.View.GONE);
+                }
             } else {
                 layoutApprovalDetails.setVisibility(android.view.View.GONE);
                 layoutRejectionDetails.setVisibility(android.view.View.GONE);
+                txtBanInfo.setVisibility(android.view.View.GONE);
             }
         } else {
             Toast.makeText(this, "Application not found", Toast.LENGTH_SHORT).show();
@@ -181,6 +194,9 @@ public class ApplicantDashboardActivity extends AppCompatActivity {
             .setMessage("Are you sure you want to logout?")
             .setPositiveButton("Logout", (dialog, which) -> {
                 sessionManager.clearSession();
+                Intent intent = new Intent(ApplicantDashboardActivity.this, LoginActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
                 finish();
             })
             .setNegativeButton("Cancel", null)

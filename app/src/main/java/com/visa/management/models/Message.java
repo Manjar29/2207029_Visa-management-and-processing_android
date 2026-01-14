@@ -8,6 +8,7 @@ public class Message {
     private String message;
     private boolean isRead;
     private String createdAt;
+    private long timestampMillis; // For sorting
 
     public Message() {
     }
@@ -77,5 +78,13 @@ public class Message {
 
     public void setCreatedAt(String createdAt) {
         this.createdAt = createdAt;
+    }
+    
+    public long getTimestampMillis() {
+        return timestampMillis;
+    }
+    
+    public void setTimestampMillis(long timestampMillis) {
+        this.timestampMillis = timestampMillis;
     }
 }

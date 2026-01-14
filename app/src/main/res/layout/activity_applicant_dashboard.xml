@@ -467,6 +467,15 @@
                     android:padding="8dp"
                     android:minLines="2"/>
 
+                <TextView
+                    android:id="@+id/txtBanInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    android:layout_marginTop="12dp"/>
+
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
@@ -487,20 +496,24 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMessages"
+                    style="@style/ButtonPrimary"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Messages"
-                    android:icon="@android:drawable/ic_dialog_email"
+                    app:icon="@android:drawable/ic_dialog_email"
+                    app:iconTint="@color/text_white"
                     android:layout_marginEnd="8dp"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnNotices"
+                    style="@style/ButtonPrimary"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Notices"
-                    android:icon="@android:drawable/ic_dialog_info"
+                    app:icon="@android:drawable/ic_dialog_info"
+                    app:iconTint="@color/text_white"
                     android:layout_marginStart="8dp"/>
 
             </LinearLayout>

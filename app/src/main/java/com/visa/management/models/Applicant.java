@@ -23,7 +23,15 @@ public class Applicant {
     private String approvalDate;
     private String rejectionReason;
     private String rejectedBy;
+    private String bannedUntil; // Ban expiry date
+    private String travelHistory; // Previous travel history
     private String createdAt;
+    private String passportDocUrl;
+    private String photoUrl;
+    private String otherDocUrl;
+    private String passportFileName;
+    private String photoFileName;
+    private String otherFileName;
     
     // Constructors
     public Applicant() {
@@ -72,7 +80,9 @@ public class Applicant {
     }
     
     public String getFullName() {
-        return firstName + " " + lastName;
+        String first = firstName != null ? firstName : "";
+        String last = lastName != null ? lastName : "";
+        return (first + " " + last).trim();
     }
     
     public String getNationalId() {
@@ -193,5 +203,69 @@ public class Applicant {
     
     public void setRejectedBy(String rejectedBy) {
         this.rejectedBy = rejectedBy;
+    }
+    
+    public String getBannedUntil() {
+        return bannedUntil;
+    }
+    
+    public void setBannedUntil(String bannedUntil) {
+        this.bannedUntil = bannedUntil;
+    }
+    
+    public String getTravelHistory() {
+        return travelHistory;
+    }
+    
+    public void setTravelHistory(String travelHistory) {
+        this.travelHistory = travelHistory;
+    }
+    
+    public String getPassportDocUrl() {
+        return passportDocUrl;
+    }
+    
+    public void setPassportDocUrl(String passportDocUrl) {
+        this.passportDocUrl = passportDocUrl;
+    }
+    
+    public String getPhotoUrl() {
+        return photoUrl;
+    }
+    
+    public void setPhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
+    }
+    
+    public String getOtherDocUrl() {
+        return otherDocUrl;
+    }
+    
+    public void setOtherDocUrl(String otherDocUrl) {
+        this.otherDocUrl = otherDocUrl;
+    }
+    
+    public String getPassportFileName() {
+        return passportFileName;
+    }
+    
+    public void setPassportFileName(String passportFileName) {
+        this.passportFileName = passportFileName;
+    }
+    
+    public String getPhotoFileName() {
+        return photoFileName;
+    }
+    
+    public void setPhotoFileName(String photoFileName) {
+        this.photoFileName = photoFileName;
+    }
+    
+    public String getOtherFileName() {
+        return otherFileName;
+    }
+    
+    public void setOtherFileName(String otherFileName) {
+        this.otherFileName = otherFileName;
     }
 }

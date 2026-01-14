@@ -22,6 +22,7 @@ public class ApplicationAdapter extends RecyclerView.Adapter<ApplicationAdapter.
         void onApprove(VisaApplication application);
         void onReject(VisaApplication application);
         void onView(VisaApplication application);
+        void onMessage(VisaApplication application);
     }
     
     public ApplicationAdapter(List<VisaApplication> applications, OnApplicationActionListener listener) {
@@ -75,6 +76,10 @@ public class ApplicationAdapter extends RecyclerView.Adapter<ApplicationAdapter.
         holder.btnReject.setAlpha(isProcessing ? 1.0f : 0.5f);
         
         // Set click listeners
+        holder.btnMessage.setOnClickListener(v -> {
+            if (listener != null) listener.onMessage(app);
+        });
+        
         holder.btnView.setOnClickListener(v -> {
             if (listener != null) listener.onView(app);
         });
@@ -96,7 +101,7 @@ public class ApplicationAdapter extends RecyclerView.Adapter<ApplicationAdapter.
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView txtApplicationId, txtApplicantName, txtVisaType, 
                 txtNationality, txtStatus, txtSubmissionDate;
-        MaterialButton btnView, btnApprove, btnReject;
+        MaterialButton btnMessage, btnView, btnApprove, btnReject;
         
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -106,6 +111,7 @@ public class ApplicationAdapter extends RecyclerView.Adapter<ApplicationAdapter.
             txtNationality = itemView.findViewById(R.id.txtNationality);
             txtStatus = itemView.findViewById(R.id.txtStatus);
             txtSubmissionDate = itemView.findViewById(R.id.txtSubmissionDate);
+            btnMessage = itemView.findViewById(R.id.btnMessage);
             btnView = itemView.findViewById(R.id.btnView);
             btnApprove = itemView.findViewById(R.id.btnApprove);
             btnReject = itemView.findViewById(R.id.btnReject);

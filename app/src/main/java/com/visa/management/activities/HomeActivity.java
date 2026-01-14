@@ -22,7 +22,7 @@ public class HomeActivity extends AppCompatActivity {
         
         // Set up click listeners
         cardApplyVisa.setOnClickListener(v -> {
-            Intent intent = new Intent(HomeActivity.this, ApplyVisaActivity.class);
+            Intent intent = new Intent(HomeActivity.this, SelectCountryActivity.class);
             startActivity(intent);
         });
         

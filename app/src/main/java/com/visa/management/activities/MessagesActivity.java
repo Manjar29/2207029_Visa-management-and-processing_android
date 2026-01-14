@@ -7,18 +7,18 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.visa.management.R;
 import com.visa.management.adapters.MessageAdapter;
-import com.visa.management.database.DatabaseHelper;
+import com.visa.management.database.FirebaseHelper;
 import com.visa.management.models.Message;
 import com.visa.management.utils.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class MessagesActivity extends AppCompatActivity {
     
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
     private SessionManager sessionManager;
     private String applicationId;
     private RecyclerView recyclerMessages;
@@ -26,66 +26,88 @@ public class MessagesActivity extends AppCompatActivity {
     private MaterialButton btnSend;
     private MessageAdapter messageAdapter;
     private String userType;
+    private ListenerRegistration messagesRegistration;
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_messages);
         
-        dbHelper = DatabaseHelper.getInstance(this);
+        firebaseHelper = FirebaseHelper.getInstance();
         sessionManager = SessionManager.getInstance(this);
         applicationId = getIntent().getStringExtra("applicationId");
-        userType = sessionManager.isAdmin() ? "Admin" : "Applicant";
+        
+        if (applicationId == null || applicationId.isEmpty()) {
+            Toast.makeText(this, "Invalid application ID", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        
+        userType = sessionManager.isAdminLoggedIn() ? "Admin" : "Applicant";
+        
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Messages - " + applicationId);
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
         
         recyclerMessages = findViewById(R.id.recyclerMessages);
         edtMessage = findViewById(R.id.edtMessage);
         btnSend = findViewById(R.id.btnSend);
         
         setupRecyclerView();
-        loadMessages();
         
         btnSend.setOnClickListener(v -> sendMessage());
-        
-        // Mark messages as read when opening the activity
-        if (!sessionManager.isAdmin()) {
-            dbHelper.markMessagesAsRead(applicationId, "Admin");
-        }
     }
     
     private void setupRecyclerView() {
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setStackFromEnd(true); // Start from bottom
         recyclerMessages.setLayoutManager(layoutManager);
+        messageAdapter = new MessageAdapter(new ArrayList<>(), userType);
+        recyclerMessages.setAdapter(messageAdapter);
+    }
+
+    private void startMessageListener() {
+        stopMessageListener();
+        messagesRegistration = firebaseHelper.listenToMessages(applicationId, new FirebaseHelper.OnMessagesListener() {
+            @Override
+            public void onSuccess(List<Message> messages) {
+                messageAdapter.updateMessages(messages);
+                if (!messages.isEmpty()) {
+                    recyclerMessages.scrollToPosition(messages.size() - 1);
+                }
+                markThreadAsRead();
+            }
+
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(MessagesActivity.this, "Failed to load messages: " + error, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void stopMessageListener() {
+        if (messagesRegistration != null) {
+            messagesRegistration.remove();
+            messagesRegistration = null;
+        }
+    }
+
+    private void markThreadAsRead() {
+        String senderTypeToMark = sessionManager.isAdminLoggedIn() ? "Applicant" : "Admin";
+        firebaseHelper.markMessagesAsRead(applicationId, senderTypeToMark, null);
     }
     
-    private void loadMessages() {
-        List<Map<String, String>> messagesData = dbHelper.getMessages(applicationId);
-        List<Message> messages = new ArrayList<>();
-        
-        for (Map<String, String> data : messagesData) {
-            Message msg = new Message(
-                Integer.parseInt(data.get("id")),
-                applicationId,
-                data.get("sender_type"),
-                data.get("sender_name"),
-                data.get("message"),
-                "1".equals(data.get("is_read")),
-                data.get("created_at")
-            );
-            messages.add(msg);
-        }
-        
-        if (messageAdapter == null) {
-            messageAdapter = new MessageAdapter(messages, userType);
-            recyclerMessages.setAdapter(messageAdapter);
-        } else {
-            messageAdapter.updateMessages(messages);
-        }
-        
-        // Scroll to bottom
-        if (messages.size() > 0) {
-            recyclerMessages.scrollToPosition(messages.size() - 1);
-        }
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startMessageListener();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        stopMessageListener();
     }
     
     private void sendMessage() {
@@ -95,22 +117,26 @@ public class MessagesActivity extends AppCompatActivity {
             return;
         }
         
-        String senderType = sessionManager.isAdmin() ? "Admin" : "Applicant";
-        String senderName = sessionManager.isAdmin() ? sessionManager.getUsername() : sessionManager.getApplicantName();
-        
-        long result = dbHelper.sendMessage(applicationId, senderType, senderName, message);
-        
-        if (result > 0) {
-            edtMessage.setText("");
-            loadMessages();
+        String senderType = sessionManager.isAdminLoggedIn() ? "Admin" : "Applicant";
+        String senderName;
+        if (sessionManager.isAdminLoggedIn()) {
+            senderName = sessionManager.getUsername();
         } else {
-            Toast.makeText(this, "Failed to send message", Toast.LENGTH_SHORT).show();
+            String applicantName = sessionManager.getApplicantName();
+            senderName = applicantName != null ? applicantName : "Applicant";
         }
+        
+        firebaseHelper.sendMessage(applicationId, senderType, senderName, message, new FirebaseHelper.OnInsertListener() {
+            @Override
+            public void onSuccess(String documentId) {
+                edtMessage.setText("");
+            }
+            
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(MessagesActivity.this, "Failed to send message: " + error, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
     
-    @Override
-    protected void onResume() {
-        super.onResume();
-        loadMessages();
-    }
 }

@@ -3,8 +3,11 @@ package com.visa.management.activities;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -15,18 +18,22 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
 import com.visa.management.R;
 import com.visa.management.database.FirebaseHelper;
 import com.visa.management.models.Applicant;
+import com.visa.management.models.Notice;
 import com.visa.management.utils.CountryRules;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
@@ -34,7 +41,6 @@ import java.util.Random;
 public class ApplyVisaActivity extends AppCompatActivity {
     
     private FirebaseHelper firebaseHelper;
-    private FirebaseStorage storage;
     
     // Personal Information
     private TextInputEditText edtFirstName, edtLastName, edtNationalId;
@@ -46,7 +52,8 @@ public class ApplyVisaActivity extends AppCompatActivity {
     private MaterialButton btnUploadPassport, btnUploadPhoto, btnUploadOther;
     private TextView txtPassportFile, txtPhotoFile, txtOtherFile;
     private Uri passportUri, photoUri, otherUri;
-    private String passportUrl, photoUrl, otherUrl;
+    private String passportBase64, photoBase64, otherBase64;
+    private String passportFileName, photoFileName, otherFileName;
     private ActivityResultLauncher<String> pickPassport, pickPhoto, pickOther;
     
     // Visa Information
@@ -55,6 +62,11 @@ public class ApplyVisaActivity extends AppCompatActivity {
     private String preSelectedCountry; // Country from SelectCountryActivity
     private String preSelectedVisaType; // Visa type from SelectVisaTypeActivity
     
+    // Notices
+    private MaterialCardView cardImportantNotice;
+    private TextView txtNoticeTitle, txtNoticeContent, txtNoticeDate, txtNoticeEmpty;
+    private MaterialButton btnViewAllNotices;
+
     // Additional Fields Container
     private View layoutTouristFields, layoutMedicalFields, layoutStudentFields, layoutWorkFields;
     
@@ -77,7 +89,6 @@ public class ApplyVisaActivity extends AppCompatActivity {
         setContentView(R.layout.activity_apply_visa);
         
         firebaseHelper = FirebaseHelper.getInstance();
-        storage = FirebaseStorage.getInstance();
         
         // Setup file pickers
         setupFilePickers();
@@ -94,6 +105,7 @@ public class ApplyVisaActivity extends AppCompatActivity {
         if (preSelectedCountry != null) {
             spinnerCountry.setText(preSelectedCountry, false);
             spinnerCountry.setEnabled(false);
+            loadCountryNotice(preSelectedCountry);
         }
         if (preSelectedVisaType != null) {
             spinnerVisaType.setText(preSelectedVisaType, false);
@@ -106,21 +118,45 @@ public class ApplyVisaActivity extends AppCompatActivity {
         pickPassport = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) {
                 passportUri = uri;
-                txtPassportFile.setText("File selected: " + uri.getLastPathSegment());
+                passportFileName = getFileName(uri);
+                passportBase64 = convertUriToBase64(uri);
+                if (passportBase64 != null) {
+                    txtPassportFile.setText("File selected: " + passportFileName);
+                    Toast.makeText(this, "Passport document ready", Toast.LENGTH_SHORT).show();
+                } else {
+                    txtPassportFile.setText("Failed to load file");
+                    Toast.makeText(this, "Failed to read passport document", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         
         pickPhoto = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) {
                 photoUri = uri;
-                txtPhotoFile.setText("File selected: " + uri.getLastPathSegment());
+                photoFileName = getFileName(uri);
+                photoBase64 = convertUriToBase64(uri);
+                if (photoBase64 != null) {
+                    txtPhotoFile.setText("File selected: " + photoFileName);
+                    Toast.makeText(this, "Photo ready", Toast.LENGTH_SHORT).show();
+                } else {
+                    txtPhotoFile.setText("Failed to load file");
+                    Toast.makeText(this, "Failed to read photo", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         
         pickOther = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) {
                 otherUri = uri;
-                txtOtherFile.setText("File selected: " + uri.getLastPathSegment());
+                otherFileName = getFileName(uri);
+                otherBase64 = convertUriToBase64(uri);
+                if (otherBase64 != null) {
+                    txtOtherFile.setText("File selected: " + otherFileName);
+                    Toast.makeText(this, "Document ready", Toast.LENGTH_SHORT).show();
+                } else {
+                    txtOtherFile.setText("Failed to load file");
+                    Toast.makeText(this, "Failed to read document", Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }
@@ -155,6 +191,14 @@ public class ApplyVisaActivity extends AppCompatActivity {
             // Buttons
             btnSubmit = findViewById(R.id.btnSubmit);
             btnBack = findViewById(R.id.btnBack);
+
+            // Notices
+            cardImportantNotice = findViewById(R.id.cardImportantNotice);
+            txtNoticeTitle = findViewById(R.id.txtNoticeTitle);
+            txtNoticeContent = findViewById(R.id.txtNoticeContent);
+            txtNoticeDate = findViewById(R.id.txtNoticeDate);
+            txtNoticeEmpty = findViewById(R.id.txtNoticeEmpty);
+            btnViewAllNotices = findViewById(R.id.btnViewAllNotices);
             
             // Additional Fields Layouts
             layoutTouristFields = findViewById(R.id.layoutTouristFields);
@@ -241,6 +285,12 @@ public class ApplyVisaActivity extends AppCompatActivity {
         btnUploadPhoto.setOnClickListener(v -> pickPhoto.launch("image/*"));
         btnUploadOther.setOnClickListener(v -> pickOther.launch("*/*"));
         
+        // Country selection listener for notices
+        spinnerCountry.setOnItemClickListener((parent, view, position, id) -> {
+            String country = spinnerCountry.getText().toString();
+            loadCountryNotice(country);
+        });
+
         // Visa Type Selection Listener
         spinnerVisaType.setOnItemClickListener((parent, view, position, id) -> {
             String visaType = spinnerVisaType.getText().toString();
@@ -256,6 +306,8 @@ public class ApplyVisaActivity extends AppCompatActivity {
         
         btnSubmit.setOnClickListener(v -> submitApplication());
         btnBack.setOnClickListener(v -> finish());
+
+        btnViewAllNotices.setOnClickListener(v -> openNoticesScreen());
     }
     
     private void showDatePicker() {
@@ -288,6 +340,66 @@ public class ApplyVisaActivity extends AppCompatActivity {
         calendar.add(Calendar.DAY_OF_MONTH, 1);
         datePickerDialog.getDatePicker().setMinDate(calendar.getTimeInMillis());
         datePickerDialog.show();
+    }
+
+    private void openNoticesScreen() {
+        String country = spinnerCountry.getText().toString().trim();
+        if (country.isEmpty()) {
+            Toast.makeText(this, "Select a country to view notices", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, NoticesActivity.class);
+        intent.putExtra("country", country);
+        startActivity(intent);
+    }
+
+    private void loadCountryNotice(String country) {
+        if (country == null || country.trim().isEmpty()) {
+            cardImportantNotice.setVisibility(View.GONE);
+            btnViewAllNotices.setEnabled(false);
+            return;
+        }
+
+        cardImportantNotice.setVisibility(View.VISIBLE);
+        txtNoticeTitle.setVisibility(View.GONE);
+        txtNoticeContent.setVisibility(View.GONE);
+        txtNoticeDate.setVisibility(View.GONE);
+        txtNoticeEmpty.setVisibility(View.VISIBLE);
+        txtNoticeEmpty.setText(R.string.loading_notices);
+        btnViewAllNotices.setEnabled(false);
+
+        firebaseHelper.getNotices(country, new FirebaseHelper.OnNoticesListener() {
+            @Override
+            public void onSuccess(List<Notice> notices) {
+                if (notices == null || notices.isEmpty()) {
+                    txtNoticeEmpty.setVisibility(View.VISIBLE);
+                    txtNoticeEmpty.setText(R.string.no_notices_for_country);
+                    txtNoticeTitle.setVisibility(View.GONE);
+                    txtNoticeContent.setVisibility(View.GONE);
+                    txtNoticeDate.setVisibility(View.GONE);
+                } else {
+                    Notice latest = notices.get(0);
+                    txtNoticeTitle.setVisibility(View.VISIBLE);
+                    txtNoticeContent.setVisibility(View.VISIBLE);
+                    txtNoticeDate.setVisibility(View.VISIBLE);
+                    txtNoticeEmpty.setVisibility(View.GONE);
+                    txtNoticeTitle.setText(latest.getTitle());
+                    txtNoticeContent.setText(latest.getContent());
+                    txtNoticeDate.setText(latest.getCreatedAt());
+                }
+                btnViewAllNotices.setEnabled(true);
+            }
+
+            @Override
+            public void onFailure(String error) {
+                txtNoticeEmpty.setVisibility(View.VISIBLE);
+                txtNoticeEmpty.setText(getString(R.string.error_loading_notices));
+                txtNoticeTitle.setVisibility(View.GONE);
+                txtNoticeContent.setVisibility(View.GONE);
+                txtNoticeDate.setVisibility(View.GONE);
+                btnViewAllNotices.setEnabled(true);
+            }
+        });
     }
     
     private void showVisaSpecificFields(String visaType) {
@@ -333,6 +445,35 @@ public class ApplyVisaActivity extends AppCompatActivity {
             return;
         }
         
+        // Check if applicant is banned from this country
+        String nationalId = edtNationalId.getText().toString().trim();
+        String passport = edtPassport.getText().toString().trim();
+        
+        Toast.makeText(this, "Checking eligibility...", Toast.LENGTH_SHORT).show();
+        
+        firebaseHelper.checkIfBannedFromCountry(nationalId, passport, country, new FirebaseHelper.OnBanCheckListener() {
+            @Override
+            public void onCheckComplete(boolean isBanned, String banMessage) {
+                if (isBanned) {
+                    new AlertDialog.Builder(ApplyVisaActivity.this)
+                        .setTitle("Application Not Allowed")
+                        .setMessage(banMessage)
+                        .setPositiveButton("OK", null)
+                        .setCancelable(false)
+                        .show();
+                } else {
+                    proceedWithApplication();
+                }
+            }
+            
+            @Override
+            public void onCheckFailed(String error) {
+                Toast.makeText(ApplyVisaActivity.this, "Failed to verify eligibility: " + error, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+    
+    private void proceedWithApplication() {
         // Generate unique application ID
         String applicationId = generateApplicationId();
         
@@ -346,47 +487,11 @@ public class ApplyVisaActivity extends AppCompatActivity {
     }
     
     private void uploadDocuments(String applicationId, Runnable onComplete) {
-        int[] uploadCount = {0};
-        int totalUploads = (passportUri != null ? 1 : 0) + (photoUri != null ? 1 : 0) + (otherUri != null ? 1 : 0);
-        
-        if (passportUri != null) {
-            StorageReference ref = storage.getReference().child("documents/" + applicationId + "/passport");
-            ref.putFile(passportUri)
-                .addOnSuccessListener(taskSnapshot -> ref.getDownloadUrl().addOnSuccessListener(uri -> {
-                    passportUrl = uri.toString();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                }))
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Passport upload failed", Toast.LENGTH_SHORT).show();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                });
-        }
-        
-        if (photoUri != null) {
-            StorageReference ref = storage.getReference().child("documents/" + applicationId + "/photo");
-            ref.putFile(photoUri)
-                .addOnSuccessListener(taskSnapshot -> ref.getDownloadUrl().addOnSuccessListener(uri -> {
-                    photoUrl = uri.toString();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                }))
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Photo upload failed", Toast.LENGTH_SHORT).show();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                });
-        }
-        
-        if (otherUri != null) {
-            StorageReference ref = storage.getReference().child("documents/" + applicationId + "/other");
-            ref.putFile(otherUri)
-                .addOnSuccessListener(taskSnapshot -> ref.getDownloadUrl().addOnSuccessListener(uri -> {
-                    otherUrl = uri.toString();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                }))
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Document upload failed", Toast.LENGTH_SHORT).show();
-                    if (++uploadCount[0] == totalUploads) onComplete.run();
-                });
-        }
+        // Documents are already converted to Base64 in file picker
+        // No async upload needed, just proceed with save
+        Log.d("ApplyVisa", "Documents ready - Passport: " + (passportBase64 != null) + 
+              ", Photo: " + (photoBase64 != null) + ", Other: " + (otherBase64 != null));
+        onComplete.run();
     }
     
     private void saveApplicantData(String applicationId) {
@@ -408,10 +513,19 @@ public class ApplyVisaActivity extends AppCompatActivity {
         applicant.setStatus("Processing");
         applicant.setTravelHistory(edtTravelHistory.getText().toString().trim());
         
-        // Add document URLs if uploaded
-        if (passportUrl != null) applicant.setPassportDocUrl(passportUrl);
-        if (photoUrl != null) applicant.setPhotoUrl(photoUrl);
-        if (otherUrl != null) applicant.setOtherDocUrl(otherUrl);
+        // Add document Base64 data if uploaded
+        if (passportBase64 != null) {
+            applicant.setPassportDocUrl(passportBase64);
+            applicant.setPassportFileName(passportFileName);
+        }
+        if (photoBase64 != null) {
+            applicant.setPhotoUrl(photoBase64);
+            applicant.setPhotoFileName(photoFileName);
+        }
+        if (otherBase64 != null) {
+            applicant.setOtherDocUrl(otherBase64);
+            applicant.setOtherFileName(otherFileName);
+        }
         
         // Insert applicant with callback
         firebaseHelper.insertApplicant(applicant, new FirebaseHelper.OnInsertListener() {
@@ -574,13 +688,88 @@ public class ApplyVisaActivity extends AppCompatActivity {
             spinnerVisaType.requestFocus();
             return false;
         }
+
+        if (!validateFinancialFields()) {
+            return false;
+        }
+
+        if (!validateVisaSpecificFields(spinnerVisaType.getText().toString())) {
+            return false;
+        }
         
+        return true;
+    }
+
+    private boolean validateFinancialFields() {
+        String bankName = edtBankAccount.getText().toString().trim();
+        if (bankName.isEmpty()) {
+            edtBankAccount.setError("Bank name is required");
+            edtBankAccount.requestFocus();
+            return false;
+        }
+        String bankAccountNumber = edtBankAccountNumber.getText().toString().trim();
+        if (bankAccountNumber.isEmpty()) {
+            edtBankAccountNumber.setError("Bank account number is required");
+            edtBankAccountNumber.requestFocus();
+            return false;
+        }
+        if (!bankAccountNumber.matches("\\d{6,18}")) {
+            edtBankAccountNumber.setError("Enter a valid bank account number (6-18 digits)");
+            edtBankAccountNumber.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private boolean validateVisaSpecificFields(String visaType) {
+        switch (visaType) {
+            case "Tourist Visa":
+                return ensureField(edtPlacesToVisit, "Please list your places to visit") &&
+                       ensureField(edtHotelPnr, "Hotel booking / PNR is required") &&
+                       ensureField(edtFlightNumber, "Flight number is required") &&
+                       ensureField(edtJourneyDate, "Journey date is required");
+            case "Medical Visa":
+                return ensureField(edtMedicalDiagnosis, "Medical diagnosis is required") &&
+                       ensureField(edtHospitalName, "Hospital name is required") &&
+                       ensureField(edtDoctorName, "Doctor name is required") &&
+                       ensureField(edtAppointmentDate, "Appointment date is required");
+            case "Student Visa":
+                return ensureField(edtUniversityName, "University name is required") &&
+                       ensureField(edtProgramName, "Program name is required") &&
+                       ensureField(edtProgramDuration, "Program duration is required") &&
+                       ensureField(edtProgramStartDate, "Program start date is required") &&
+                       ensureField(edtEducation, "Educational background is required");
+            case "Work Visa":
+                return ensureField(edtCompanyName, "Company name is required") &&
+                       ensureField(edtCompanyAddress, "Company address is required") &&
+                       ensureField(edtJobPosition, "Job position is required") &&
+                       ensureField(edtContractDuration, "Contract duration is required") &&
+                       ensureField(edtStartDate, "Employment start date is required") &&
+                       ensureField(edtSalary, "Salary information is required");
+            default:
+                return true;
+        }
+    }
+
+    private boolean ensureField(TextInputEditText editText, String errorMessage) {
+        if (editText == null) {
+            return true;
+        }
+        String value = editText.getText() != null ? editText.getText().toString().trim() : "";
+        if (value.isEmpty()) {
+            editText.setError(errorMessage);
+            editText.requestFocus();
+            return false;
+        }
         return true;
     }
     
     private Map<String, String> collectVisaSpecificDetails() {
         Map<String, String> details = new HashMap<>();
         String visaType = spinnerVisaType.getText().toString();
+
+        addIfNotEmpty(details, "bank_account_name", edtBankAccount);
+        addIfNotEmpty(details, "bank_account_number", edtBankAccountNumber);
         
         switch (visaType) {
             case "Tourist Visa":
@@ -588,8 +777,6 @@ public class ApplyVisaActivity extends AppCompatActivity {
                 addIfNotEmpty(details, "hotel_pnr", edtHotelPnr);
                 addIfNotEmpty(details, "flight_number", edtFlightNumber);
                 addIfNotEmpty(details, "journey_date", edtJourneyDate);
-                addIfNotEmpty(details, "bank_account_name", edtBankAccount);
-                addIfNotEmpty(details, "bank_account_number", edtBankAccountNumber);
                 addIfNotEmpty(details, "family_reference", edtFamilyRef);
                 addIfNotEmpty(details, "local_reference", edtLocalRef);
                 break;
@@ -648,5 +835,65 @@ public class ApplyVisaActivity extends AppCompatActivity {
                 .setPositiveButton("OK", (dialog, which) -> finish())
                 .setCancelable(false)
                 .show();
+    }
+    
+    private String convertUriToBase64(Uri uri) {
+        try {
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            if (inputStream == null) {
+                Log.e("ApplyVisa", "Failed to open input stream for URI: " + uri);
+                return null;
+            }
+            
+            ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                byteArrayOutputStream.write(buffer, 0, bytesRead);
+            }
+            
+            byte[] bytes = byteArrayOutputStream.toByteArray();
+            inputStream.close();
+            
+            // Check file size (limit to 5MB)
+            if (bytes.length > 5 * 1024 * 1024) {
+                Toast.makeText(this, "File too large. Maximum 5MB allowed.", Toast.LENGTH_LONG).show();
+                return null;
+            }
+            
+            String base64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
+            Log.d("ApplyVisa", "Converted file to Base64, size: " + bytes.length + " bytes");
+            return base64;
+            
+        } catch (Exception e) {
+            Log.e("ApplyVisa", "Error converting URI to Base64: " + e.getMessage(), e);
+            Toast.makeText(this, "Error reading file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return null;
+        }
+    }
+    
+    private String getFileName(Uri uri) {
+        String fileName = "unknown";
+        try {
+            Cursor cursor = getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIndex >= 0 && cursor.moveToFirst()) {
+                    fileName = cursor.getString(nameIndex);
+                }
+                cursor.close();
+            }
+            // Fallback to last path segment if cursor method fails
+            if (fileName.equals("unknown") && uri.getLastPathSegment() != null) {
+                fileName = uri.getLastPathSegment();
+            }
+        } catch (Exception e) {
+            Log.e("ApplyVisa", "Error getting filename: " + e.getMessage(), e);
+            if (uri.getLastPathSegment() != null) {
+                fileName = uri.getLastPathSegment();
+            }
+        }
+        return fileName;
     }
 }

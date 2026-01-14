@@ -44,7 +44,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Post Notice"
-                    android:icon="@android:drawable/ic_dialog_info"
+                    app:icon="@android:drawable/ic_dialog_info"
+                    app:iconTint="@color/text_white"
                     android:layout_marginEnd="8dp"/>
 
                 <com.google.android.material.button.MaterialButton
@@ -188,34 +189,46 @@
             
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFilterAll"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="All"
+                android:textColor="@color/primary"
+                app:strokeColor="@color/primary"
+                app:cornerRadius="20dp"
                 android:layout_marginEnd="8dp"/>
             
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFilterProcessing"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Processing"
+                android:textColor="@color/status_processing"
+                app:strokeColor="@color/status_processing"
+                app:cornerRadius="20dp"
                 android:layout_marginEnd="8dp"/>
             
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFilterApproved"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Approved"
+                android:textColor="@color/status_approved"
+                app:strokeColor="@color/status_approved"
+                app:cornerRadius="20dp"
                 android:layout_marginEnd="8dp"/>
             
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFilterRejected"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Rejected"/>
+                android:text="Rejected"
+                android:textColor="@color/status_rejected"
+                app:strokeColor="@color/status_rejected"
+                app:cornerRadius="20dp"/>
                 
         </LinearLayout>
     </HorizontalScrollView>

@@ -2,54 +2,64 @@ package com.visa.management.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.button.MaterialButton;
 import com.visa.management.R;
 
 public class SelectCountryActivity extends AppCompatActivity {
     
-    private MaterialCardView cardIndia, cardBangladesh, cardJapan, 
-                            cardMalaysia, cardNewZealand, cardSingapore;
+    private AutoCompleteTextView spinnerCountry;
+    private MaterialButton btnNext, btnBack;
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_select_country);
+        setContentView(R.layout.activity_select_country_new);
         
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle("Select Country");
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Select Destination Country");
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
         
-        initializeViews();
-        setupClickListeners();
+        spinnerCountry = findViewById(R.id.spinnerCountry);
+        btnNext = findViewById(R.id.btnNext);
+        btnBack = findViewById(R.id.btnBack);
+        
+        setupCountrySpinner();
+        
+        btnNext.setOnClickListener(v -> {
+            String selectedCountry = spinnerCountry.getText().toString().trim();
+            if (selectedCountry.isEmpty()) {
+                Toast.makeText(this, "Please select a country", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            // Navigate to ViewNoticesActivity to show country notices
+            Intent intent = new Intent(SelectCountryActivity.this, ViewNoticesActivity.class);
+            intent.putExtra("country", selectedCountry);
+            startActivity(intent);
+        });
+        
+        btnBack.setOnClickListener(v -> finish());
     }
     
-    private void initializeViews() {
-        cardIndia = findViewById(R.id.cardIndia);
-        cardBangladesh = findViewById(R.id.cardBangladesh);
-        cardJapan = findViewById(R.id.cardJapan);
-        cardMalaysia = findViewById(R.id.cardMalaysia);
-        cardNewZealand = findViewById(R.id.cardNewZealand);
-        cardSingapore = findViewById(R.id.cardSingapore);
-    }
-    
-    private void setupClickListeners() {
-        cardIndia.setOnClickListener(v -> navigateToVisaType("India"));
-        cardBangladesh.setOnClickListener(v -> navigateToVisaType("Bangladesh"));
-        cardJapan.setOnClickListener(v -> navigateToVisaType("Japan"));
-        cardMalaysia.setOnClickListener(v -> navigateToVisaType("Malaysia"));
-        cardNewZealand.setOnClickListener(v -> navigateToVisaType("New Zealand"));
-        cardSingapore.setOnClickListener(v -> navigateToVisaType("Singapore"));
-    }
-    
-    private void navigateToVisaType(String country) {
-        Intent intent = new Intent(this, SelectVisaTypeActivity.class);
-        intent.putExtra("country", country);
-        startActivity(intent);
+    private void setupCountrySpinner() {
+        // Only 6 countries with visa system
+        String[] countries = {
+            "Bangladesh", "India", "Japan", "Malaysia", "New Zealand", "Singapore"
+        };
+        
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_dropdown_item_1line, countries);
+        spinnerCountry.setAdapter(adapter);
     }
     
     @Override
     public boolean onSupportNavigateUp() {
-        onBackPressed();
+        finish();
         return true;
     }
 }

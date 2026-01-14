@@ -154,6 +154,9 @@
     <string name="msg_confirm_rejection">Are you sure you want to reject this application?</string>
     <string name="msg_enter_visa_duration">Enter visa duration (e.g., 30 days, 6 months):</string>
     <string name="msg_no_applications">No applications found</string>
+    <string name="loading_notices">Loading latest notices...</string>
+    <string name="no_notices_for_country">No notices for this country yet.</string>
+    <string name="error_loading_notices">Unable to load notices right now.</string>
     
     <!-- Dialog Titles -->
     <string name="dialog_success">Success</string>
